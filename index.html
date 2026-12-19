@@ -97,7 +97,18 @@ footer{margin-top:28px;color:#6f829c;font-size:10px;display:flex;justify-content
 </section>
 <section class="view" id="view-detail">
   <div class="subhead"><button class="back" id="backProjects">← Projects</button><div><h1 id="detailTitle">Project</h1><p id="detailSub">Project details</p></div></div>
-  <div class="panel"><div class="eyebrow">Project workspace</div><h2 id="detailName" style="font-size:21px;margin:8px 0"></h2><p id="detailDescription" style="color:var(--muted)"></p><div class="section-head"><h2>Project modules</h2><span>Open a workspace</span></div><div class="workspace-grid" id="detailModules"></div></div>
+    <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div><div class="eyebrow">Project workspace</div><h2 id="detailName" style="font-size:21px;margin:8px 0"></h2><p id="detailDescription" style="color:var(--muted);margin:0"></p></div>
+      <button class="btn primary" id="saveRevBtn">＋ Save Revision</button>
+    </div>
+    <div class="section-head"><h2>Lifecycle stage tracker</h2><span>Tap a stage to update progress</span></div>
+    <div class="stage-bar" id="stageBar"></div>
+    <div class="section-head"><h2>Revision history (Snapshots)</h2><span id="revCount">0 revisions</span></div>
+    <div class="rev-list" id="revList"></div>
+    <div class="section-head"><h2>Project modules</h2><span>Open a workspace</span></div>
+    <div class="workspace-grid" id="detailModules"></div>
+  </div>
 </section>
 <section class="view" id="view-module">
   <div class="subhead"><button class="back" id="backModule">← Overview</button><div><h1 id="moduleTitle">Workspace</h1><p id="moduleSub">Module preview</p></div></div>
