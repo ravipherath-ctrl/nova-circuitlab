@@ -1,0 +1,318 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOVA CircuitLab — Engineering Workspace Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef6ff',
+              100: '#d9ebff',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    .canvas-grid {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.25) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .canvas-grid {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; color: black !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
+
+  <!-- Top IDE Header -->
+  <header class="no-print sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm">
+          N
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-tight text-sm sm:text-base">NOVA CircuitLab</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+              v0.1 Prototype
+            </span>
+          </div>
+          <p id="headerProjectInfo" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            Voltage Divider Demo • Rev 1.1
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="themeToggle" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5" title="Toggle Dark/Light Mode">
+          <span id="themeIcon">☀️</span>
+          <span class="hidden md:inline" id="themeLabel">Light</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs (Touch-friendly horizontal scroll on mobile/tablet) -->
+    <nav class="max-w-7xl mx-auto px-2 sm:px-4 flex overflow-x-auto gap-1 border-t border-slate-100 dark:border-slate-800/80 py-1.5 no-scrollbar" aria-label="Workspace Tabs">
+      <button data-tab="dashboard" class="tab-btn whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <span>📁</span> Workspace
+      </button>
+      <button data-tab="planning" class="tab-btn whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <span>📝</span> Planning Studio
+      </button>
+      <button data-tab="creation" class="tab-btn whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <span>🧩</span> Creation Studio
+      </button>
+      <button data-tab="simulation" class="tab-btn whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <span>⚡</span> Circuit & Sim Lab
+      </button>
+      <button data-tab="report" class="tab-btn whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <span>📊</span> Testing & Report
+      </button>
+    </nav>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-4 right-4 z-50 hidden max-w-xs bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium px-4 py-3 rounded-xl shadow-lg"></div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-16">
+
+    <!-- 1. DASHBOARD / PROJECT WORKSPACE -->
+    <section id="tab-dashboard" class="tab-panel space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Project Workspace</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Select a project revision or start a new electronics workspace.</p>
+        </div>
+        <button id="newProjectBtn" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2">
+          <span>+</span> New Project
+        </button>
+      </div>
+
+      <!-- New Project Inline Form (hidden by default) -->
+      <div id="newProjectCard" class="hidden p-4 rounded-2xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/20 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">Create New Project</h2>
+          <button id="cancelNewProjectBtn" class="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">Cancel</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="newProjName" type="text" placeholder="Project name (e.g., 5V Regulator)" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="newProjStage" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+            <option value="Planning">Stage: Planning</option>
+            <option value="Designing">Stage: Designing</option>
+            <option value="Assembling">Stage: Assembling</option>
+            <option value="Simulation">Stage: Simulation</option>
+          </select>
+          <button id="saveNewProjectBtn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Create Revision 1.0</button>
+        </div>
+      </div>
+
+      <!-- Project Cards Grid -->
+      <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Scope Banner -->
+      <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">Single Source of Truth • MVP v0.1 Scope</div>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            Focused on Electronics basics: Planning, Creation Studio (Resistor/Capacitor/LED), Circuit Simulation (Browser Preview), ERC, BOM & Evidence Report.
+          </p>
+        </div>
+        <span class="shrink-0 inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+          Tablet-First Ready
+        </span>
+      </div>
+    </section>
+
+    <!-- 2. PLANNING STUDIO -->
+    <section id="tab-planning" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Planning Studio</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Define requirements, power limits, and safety notes before assembling.</p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-fit">
+          Stage 01 • Immutable Snapshot
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Project Goal</label>
+            <textarea id="planGoal" rows="2" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Input / Output Requirements</label>
+              <textarea id="planIO" rows="3" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Power Supply Limits</label>
+              <textarea id="planPower" rows="3" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5">Safety Notes & Constraints</label>
+            <textarea id="planSafety" rows="2" class="w-full px-3 py-2.5 rounded-xl border border-amber-300/70 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/20 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+          </div>
+          <div class="flex justify-end">
+            <button id="savePlanBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Save Planning Notes</button>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+          <h2 class="text-sm font-bold">Pre-Design Checklist</h2>
+          <div id="planChecklist" class="space-y-2.5 text-sm"></div>
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+              <span>Readiness</span>
+              <span id="planProgressText">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="planProgressBar" class="h-full bg-emerald-500 transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CREATION STUDIO -->
+    <section id="tab-creation" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Creation Studio</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Browse verified starter parts or fork a template into a custom project component.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Starter Library -->
+        <div class="lg:col-span-5 space-y-3">
+          <h2 class="text-sm font-bold">Component Library</h2>
+          <div id="componentLibraryList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Dynamic Property Editor -->
+        <div class="lg:col-span-7 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-sm font-bold">Fork / Customize Component</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Saved custom parts are labeled <span class="font-medium text-amber-600 dark:text-amber-400">Self-declared</span>.</p>
+            </div>
+            <select id="templateSelect" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm font-medium">
+              <option value="resistor">Template: Resistor</option>
+              <option value="capacitor">Template: Capacitor</option>
+              <option value="led">Template: LED</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Custom Component Name</label>
+              <input id="customName" type="text" value="My 10kΩ Precision Resistor" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm" />
+            </div>
+          </div>
+
+          <!-- Group 1: Simulation-affecting -->
+          <div class="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">1. Simulation-Affecting Properties</div>
+            <div id="simPropsFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Group 2: Cost/BOM-affecting -->
+          <div class="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">2. Cost / BOM-Affecting Properties</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Supplier</label>
+                <input id="customSupplier" type="text" value="Local Electronics Shop" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Unit Price (LKR)</label>
+                <input id="customPrice" type="number" min="0" step="0.5" value="15" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Date Recorded</label>
+                <input id="customDate" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Group 3: Informational -->
+          <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">3. Informational Metadata</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Manufacturer / Source</label>
+                <input id="customSource" type="text" value="Generic Datasheet" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Description / Notes</label>
+                <input id="customDesc" type="text" value="Custom forked part for prototype" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <div id="customValidationMsg" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></div>
+
+          <div class="flex justify-end">
+            <button id="saveCustomCompBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Save to Project Library</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CIRCUIT DESIGNER & SIMULATION LAB -->
+    <section id="tab-simulation" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Circuit Designer & Simulation Lab</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Adjust component values, inspect live SPICE netlist, check ERC rules, and run browser preview simulation.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+            Simulated — Browser Preview
+          </span>
+          <button id="runSimBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm flex items-center gap-1.5">
+            <span>▶</span> Run Simulation
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Left: Interactive Canvas + Controls -->
+        <div class="xl:col-span-7 space-y-4">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Schematic Canvas (Voltage Divider)</span>
+              <span class="text-[11px] text-slate-500 mono">GND: Connected (Node 0)</span>
+            </div>
+            <!-- SVG Schematic -->
+            <div class="canvas-grid p-4 flex items-center justify-center min-h-[260px]">
+              <svg id="circuitSvg" viewBox="0 0 560 250" class="w-full max-w-xl h-auto select-none">
+                <!-- Wires -->
+                <path d="M 100 60 L 100 40 L 420 40 L 420 75" fill="none" stroke="currentColor" stroke-width="2.5" class="text-slate-500 dark:text-slate-400" />
+                <path d="M 100 130 L 100 200 L 420 200 L 420 175" fill="none" stroke="currentColor" stroke-width="2.5" class="text-slate-500 dark:text-slate-400" />
+                <!-- R1 to Vout node to R2 -->
+                <line x1="260" y1="40" x2="260" y2="75" stroke="currentColor" stroke-width="2.5" class="text-slate-500 dark:text-slate-400" />
