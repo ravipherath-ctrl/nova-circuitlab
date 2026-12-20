@@ -417,6 +417,13 @@ function openModule(key) {
     $('modulePlaceholder').style.display = 'none';
     renderCreation();
   }
+  
+  if (key === 'designer') {
+    $('circuitDesigner').style.display = 'block';
+    $('modulePlaceholder').style.display = 'none';
+    renderDesigner();
+  }
+  
   if (key === 'simulation' && window.NovaSim) {
     window.NovaSim.mount(true);
   }
