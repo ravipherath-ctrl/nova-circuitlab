@@ -86,6 +86,80 @@
     <div class="eyebrow">NOVA CircuitLab · v0.1</div>
     <h2 id="moduleHeading" style="font-size:20px;margin:8px 0"></h2>
     <p id="moduleDescription" style="color:var(--muted);max-width:700px"></p>
+    
+<div id="planningStudio" style="display:none;margin-top:18px">
+
+  <div class="planning-toolbar">
+    <div>
+      <b>Project Planning Record</b>
+      <small>Planning details are saved separately for each project.</small>
+    </div>
+
+    <div class="planning-project">
+      <label for="planningProjectSelect">Active Project</label>
+      <select id="planningProjectSelect"></select>
+    </div>
+  </div>
+
+  <form id="planningForm">
+    <div class="planning-grid">
+
+      <div class="field">
+        <label for="planGoals">1. Project Goals</label>
+        <textarea id="planGoals" rows="3" maxlength="2000"
+          placeholder="What should this project achieve?"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="planRequirements">2. Requirements</label>
+        <textarea id="planRequirements" rows="3" maxlength="2000"
+          placeholder="List the required functions and features."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="planInputs">3. Inputs</label>
+        <textarea id="planInputs" rows="3" maxlength="1500"
+          placeholder="Power sources, signals, sensors or user inputs."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="planOutputs">4. Outputs</label>
+        <textarea id="planOutputs" rows="3" maxlength="1500"
+          placeholder="Expected voltage, current, signals or actions."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="planPower">5. Power Limits</label>
+        <textarea id="planPower" rows="3" maxlength="1500"
+          placeholder="Supply voltage, current and power limits."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="planConstraints">6. Design Constraints</label>
+        <textarea id="planConstraints" rows="3" maxlength="2000"
+          placeholder="Size, cost, available components and limitations."></textarea>
+      </div>
+
+      <div class="field full">
+        <label for="planSafety">7. Safety Notes</label>
+        <textarea id="planSafety" rows="3" maxlength="2000"
+          placeholder="Electrical hazards, precautions and safe testing steps."></textarea>
+      </div>
+
+    </div>
+
+    <div class="planning-actions">
+      <span>Remember to save after editing.</span>
+      <button class="btn primary" type="submit">Save Planning</button>
+    </div>
+  </form>
+
+  <div id="planningEmpty" class="empty" style="display:none">
+    Create a project first to start its planning record.
+  </div>
+
+</div>
+
     <div id="simLab" style="display:none;margin-top:18px">
       <div class="sim-grid">
         <div class="sim-box">
