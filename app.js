@@ -792,6 +792,174 @@ function ensureDesignerData(project) {
   }
 }
 
+function getDesignerPinDefinitions(part) {
+  const labels = {
+    resistor: {
+      left: 'Pin 1',
+      right: 'Pin 2'
+    },
+    capacitor: {
+      left: 'Pin 1',
+      right: 'Pin 2'
+    },
+    led: {
+      left: 'Anode (+)',
+      right: 'Cathode (-)'
+    },
+    battery: {
+      left: 'Positive (+)',
+      right: 'Negative (-)'
+    },
+    ground: {
+      left: 'GND',
+      right: 'GND'
+    }
+  };
+
+  const typeLabels = labels[part.type] || labels.resistor;
+
+  return ['left', 'right'].map(pin => ({
+    id: pin,
+    label: typeLabels[pin],
+    x: pin === 'left' ? -35 : 35,
+    y: 0
+  }));
+}
+
+function buildDesignerElectricalNodes(project) {
+  ensureDesignerData(project);
+
+  const parent = new Map();
+  const pinRecords = new Map();
+
+  const makeKey = (componentId, pinId) =>
+    `${componentId}::${pinId}`;
+
+  function addPin(componentId, pinId, label) {
+    const key = makeKey(componentId, pinId);
+
+    if (!parent.has(key)) {
+      parent.set(key, key);
+      pinRecords.set(key, {
+        componentId,
+        pinId,
+        label
+      });
+    }
+
+    return key;
+  }
+
+  function find(key) {
+    if (!parent.has(key)) return null;
+
+    if (parent.get(key) !== key) {
+      parent.set(key, find(parent.get(key)));
+    }
+
+    return parent.get(key);
+  }
+
+  function union(a, b) {
+    const rootA = find(a);
+    const rootB = find(b);
+
+    if (!rootA || !rootB || rootA === rootB) return;
+
+    parent.set(rootB, rootA);
+  }
+
+  const validPins = ['left', 'right', 'center'];
+
+  project.designer.components.forEach(part => {
+    getDesignerPinDefinitions(part).forEach(pin => {
+      addPin(part.id, pin.id, pin.label);
+    });
+
+    // Both ground terminals belong to one common node.
+    if (part.type === 'ground') {
+      union(
+        makeKey(part.id, 'left'),
+        makeKey(part.id, 'right')
+      );
+    }
+  });
+
+  project.designer.wires.forEach(wire => {
+    const fromPart = project.designer.components.find(
+      p => p.id === wire.from
+    );
+
+    const toPart = project.designer.components.find(
+      p => p.id === wire.to
+    );
+
+    if (!fromPart || !toPart) return;
+
+    const fromPin = validPins.includes(wire.fromPin)
+      ? wire.fromPin : 'center';
+
+    const toPin = validPins.includes(wire.toPin)
+      ? wire.toPin : 'center';
+
+    const fromKey = addPin(
+      fromPart.id,
+      fromPin,
+      fromPin === 'center' ? 'Legacy connection' : fromPin
+    );
+
+    const toKey = addPin(
+      toPart.id,
+      toPin,
+      toPin === 'center' ? 'Legacy connection' : toPin
+    );
+
+    union(fromKey, toKey);
+  });
+
+  const groups = new Map();
+
+  parent.forEach((value, key) => {
+    const root = find(key);
+
+    if (!groups.has(root)) {
+      groups.set(root, []);
+    }
+
+    groups.get(root).push(pinRecords.get(key));
+  });
+
+  const sortedGroups = [...groups.values()].sort((a, b) =>
+    a.map(p => `${p.componentId}:${p.pinId}`)
+      .join('|')
+      .localeCompare(
+        b.map(p => `${p.componentId}:${p.pinId}`)
+          .join('|')
+      )
+  );
+
+  const nodes = [];
+  const pinToNode = {};
+
+  sortedGroups.forEach((pins, index) => {
+    const nodeId = `N${String(index + 1).padStart(3, '0')}`;
+
+    pins.forEach(pin => {
+      pinToNode[makeKey(pin.componentId, pin.pinId)] = nodeId;
+    });
+
+    nodes.push({
+      id: nodeId,
+      pins
+    });
+  });
+
+  return {
+    nodes,
+    pinToNode
+  };
+}
+
 function renderDesigner() {
   const select = $('designerProjectSelect');
 
