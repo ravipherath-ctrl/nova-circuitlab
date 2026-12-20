@@ -314,16 +314,41 @@ function openProject(id) {
 
 let currentModuleKey = null;
 
+
 function openModule(key) {
   const m = modules[key];
   if (!m) return;
+
   currentModuleKey = key;
+
   const proj = projects.find(p => p.id === currentProject);
+
   $('moduleTitle').textContent = m[0];
-  $('moduleHeading').textContent = proj ? `${m[0]} · ${proj.name}` : m[0];
-  $('moduleSub').textContent = proj ? `Project ${currentProject}` : 'General workspace';
+  $('moduleHeading').textContent = proj
+    ? `${m[0]} · ${proj.name}`
+    : m[0];
+
+  $('moduleSub').textContent = proj
+    ? `Project ${currentProject}`
+    : 'General workspace';
+
   $('moduleDescription').textContent = m[1];
-  if (window.NovaSim) window.NovaSim.mount(key === 'simulation');
+
+  // Hide all special module areas first.
+  $('planningStudio').style.display = 'none';
+  $('simLab').style.display = 'none';
+  $('modulePlaceholder').style.display = 'block';
+
+  if (key === 'planning') {
+    $('planningStudio').style.display = 'block';
+    $('modulePlaceholder').style.display = 'none';
+    renderPlanning();
+  }
+
+  if (key === 'simulation' && window.NovaSim) {
+    window.NovaSim.mount(true);
+  }
+
   showView('module');
 }
 
