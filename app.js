@@ -798,7 +798,7 @@ $('projectForm').addEventListener('submit', e => {
     
     updated: 'Just created', created: new Date().toISOString(),
     revisions: [],
-    planning: {
+        planning: {
       goals: '',
       requirements: '',
       inputs: '',
@@ -806,6 +806,19 @@ $('projectForm').addEventListener('submit', e => {
       power: '',
       constraints: '',
       safety: ''
+    },
+
+    creation: {
+      components: [],
+      checklist: {
+        goals: false,
+        requirements: false,
+        components: false,
+        ratings: false,
+        safety: false,
+        schematic: false
+      },
+      notes: ''
     }
   };
 
