@@ -308,3 +308,112 @@ footer {
   .brand strong { font-size: 14px; }
 }
 
+/* =================================
+   NOVA CircuitLab - Planning Studio
+================================= */
+
+.planning-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.planning-toolbar b {
+  display: block;
+  font-size: 14px;
+}
+
+.planning-toolbar small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.planning-project {
+  display: grid;
+  gap: 5px;
+  min-width: min(260px, 100%);
+}
+
+.planning-project label {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.planning-project select,
+.planning-grid textarea {
+  width: 100%;
+  background: #0c1726;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px;
+  font: inherit;
+}
+
+.planning-grid textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.planning-grid textarea:focus,
+.planning-project select:focus {
+  border-color: #538cff;
+  box-shadow: 0 0 0 3px #3978ff22;
+  outline: none;
+}
+
+.planning-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+.planning-grid .field {
+  margin: 9px 0;
+}
+
+.planning-grid .full {
+  grid-column: 1 / -1;
+}
+
+.planning-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.planning-actions span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Tablet and mobile layout */
+
+@media (max-width: 600px) {
+  .planning-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .planning-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .planning-grid .full {
+    grid-column: auto;
+  }
+
+  .planning-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
