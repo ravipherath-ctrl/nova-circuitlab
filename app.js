@@ -158,10 +158,15 @@ function normalizeProject(p) {
             ? p.designer.wires
                 .filter(w => w && typeof w === 'object')
                 .map(w => ({
-                  id: String(w.id || ''),
-                  from: String(w.from || ''),
-                  to: String(w.to || '')
-                }))
+               .map(w => ({
+  id: String(w.id || ''),
+  from: String(w.from || ''),
+  fromPin: ['left', 'right'].includes(w.fromPin)
+    ? w.fromPin : 'center',
+  to: String(w.to || ''),
+  toPin: ['left', 'right'].includes(w.toPin)
+    ? w.toPin : 'center'
+}))
             : []
         }
       : { components: [], wires: [] }
