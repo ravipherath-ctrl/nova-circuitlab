@@ -1,6 +1,4 @@
-from pathlib import Path
-
-content = r"""const STORE = 'nova-circuitlab-workspace-v01';
+const STORE = 'nova-circuitlab-workspace-v01';
 
 const modules = {
   planning: ['Planning Studio', 'Define project goals, input/output requirements, power limits, constraints and safety notes.'],
@@ -131,349 +129,196 @@ function esc(s) {
 function stageClass(s) {
   return s === 'Completed' ? 'green' : s === 'Planning' ? 'amber' : s === 'Simulation' ? 'blue' : '';
 }
-
-function projectCard(p) {
-  const pct = Math.max(0, Math.min(100, Number(p.progress) || 0));
-  return `
-    <article class="card project">
-      <div class="project-top">
-        <div class="project-icon">⌘</div>
-        <span class="pill ${stageClass(p.stage)}">${esc(p.stage)}</span>
-      </div>
-      <div>
-        <h3>${esc(p.name)}</h3>
-        <p>${esc(p.type)} · ${esc(p.id)}</p>
-        <p>${esc(p.description || 'No description added yet.')}</p>
-      </div>
-      <div>
-        <div class="progress-label"><span>Project progress</span><b>${pct}%</b></div>
-        <div class="progress"><i style="width:${pct}%"></i></div>
-      </div>
-      <div class="project-foot">
-        <span>${esc(p.updated || 'Recently created')}</span>
-        <button class="open-link" data-open="${esc(p.id)}">Open project →</button>
-      </div>
-    </article>`;
+function logActivity(title) {
+  activity.unshift({
+    title,
+    when: new Date().toLocaleString()
+  });
+  activity = activity.slice(0, 30);
+  save();
 }
 
-function bindProjectOpenButtons() {
-  document.querySelectorAll('[data-open]').forEach(b => {
-    b.onclick = () => openProject(b.dataset.open);
-  });
+function getProject(id) {
+  return projects.find(p => p.id === id);
+}
+
+function getCurrentProject() {
+  return getProject(currentProject);
+}
+
+function renderStats() {
+  const total = projects.length;
+  const completed = projects.filter(p => p.stage === 'Completed').length;
+  const inProgress = total - completed;
+  const revisions = projects.reduce((sum, p) => sum + p.revisions.length, 0);
+
+  if ($('totalProjects')) $('totalProjects').textContent = total;
+  if ($('progressStat')) $('progressStat').textContent = inProgress;
+  if ($('completedStat')) $('completedStat').textContent = completed;
+  if ($('revisionStat')) $('revisionStat').textContent = revisions;
+}
+
+function renderProjectCards(target, list = projects) {
+  const el = $(target);
+  if (!el) return;
+
+  if (!list.length) {
+    el.innerHTML = '<p class="empty-state">No projects found.</p>';
+    return;
+  }
+
+  el.innerHTML = list.map(p => `
+    <article class="project-card">
+      <div class="project-card-top">
+        <span class="project-id">${esc(p.id)}</span>
+        <span class="status ${stageClass(p.stage)}">${esc(p.stage)}</span>
+      </div>
+      <h3>${esc(p.name)}</h3>
+      <p>${esc(p.description)}</p>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${p.progress}%"></div>
+      </div>
+      <div class="project-card-bottom">
+        <span>${p.progress}% complete</span>
+        <button class="btn btn-small" data-open-project="${esc(p.id)}">Open Project</button>
+      </div>
+    </article>
+  `).join('');
+}
+
+function renderActivity() {
+  const el = $('activityList');
+  if (!el) return;
+
+  el.innerHTML = activity.length
+    ? activity.slice(0, 8).map(a => `
+        <div class="activity-item">
+          <span>${esc(a.title)}</span>
+          <small>${esc(a.when)}</small>
+        </div>
+      `).join('')
+    : '<p class="empty-state">No recent activity.</p>';
 }
 
 function render() {
-  const grid = $('projectGrid');
-  const all = $('allProjectGrid');
-  if (grid) grid.innerHTML = projects.slice(0, 3).map(projectCard).join('') ||
-    '<div class="empty">No projects yet. Create your first engineering project.</div>';
-  if (all) all.innerHTML = projects.map(projectCard).join('') ||
-    '<div class="empty">No projects found. Create your first project.</div>';
-
-  const totalRevs = projects.reduce((sum, p) => sum + p.revisions.length, 0);
-  $('totalStat').textContent = String(projects.length).padStart(2, '0');
-
-  // "In progress" means all projects that have not reached Completed.
-  $('progressStat').textContent = String(
-    projects.filter(p => p.stage !== 'Completed').length
-  ).padStart(2, '0');
-
-  $('doneStat').textContent = String(
-    projects.filter(p => p.stage === 'Completed').length
-  ).padStart(2, '0');
-  $('revStat').textContent = String(totalRevs).padStart(2, '0');
-  $('projectCount').textContent = `${projects.length} project${projects.length === 1 ? '' : 's'}`;
-
-  $('activityList').innerHTML = activity.slice(0, 5).map(a => `
-    <div class="activity-row"><i class="dot"></i><div><b>${esc(a.title)}</b><small>${esc(a.when)}</small></div></div>
-  `).join('') || '<div class="activity-row"><i class="dot"></i><div><b>Workspace initialized</b><small>NOVA CircuitLab v0.1 is ready for project work.</small></div></div>';
-
-  bindProjectOpenButtons();
+  renderStats();
+  renderProjectCards('recentProjects', projects.slice(0, 3));
+  renderProjectCards('allProjects', projects);
+  renderActivity();
+  renderProjectDetail();
 }
 
-function log(title) {
-  activity.unshift({ title, when: new Date().toLocaleString() });
-  activity = activity.slice(0, 12);
-  save();
-}
+function renderProjectDetail() {
+  const p = getCurrentProject();
+  const el = $('projectDetail');
+  if (!el) return;
 
-function showView(name) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  const el = $('view-' + name);
-  if (el) el.classList.add('active');
-
-  // Keep navigation highlighting consistent for detail/module screens.
-  const navView = name === 'detail' ? 'projects'
-    : name === 'module' ? (currentModuleKey || '') : name;
-  document.querySelectorAll('#nav button').forEach(b => {
-    b.classList.toggle('active', b.dataset.view === navView);
-  });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function renderDetail(p) {
-  $('detailTitle').textContent = p.name;
-  $('detailSub').textContent = `${p.id} · ${p.type} · ${p.stage} (${p.progress}%)`;
-  $('detailName').textContent = p.name;
-  $('detailDescription').textContent = p.description || 'No description added yet.';
-
-  const idx = Math.max(0, STAGES.indexOf(p.stage));
-  $('stageBar').innerHTML = STAGES.map((st, i) => `
-    <button type="button" class="stage-step ${i < idx ? 'done' : ''} ${i === idx ? 'current' : ''}" data-set-stage="${st}">${i + 1}. ${st}</button>
-  `).join('');
-
-  document.querySelectorAll('[data-set-stage]').forEach(btn => {
-    btn.onclick = () => {
-      const s = btn.dataset.setStage;
-      p.stage = s;
-      p.progress = STAGE_PROGRESS[s];
-      p.updated = 'Updated just now';
-      log(`Stage changed to ${s}: ${p.name}`);
-      save();
-      render();
-      renderDetail(p);
-      toast(`Stage updated to ${s}.`);
-    };
-  });
-
-  const revs = p.revisions || [];
-  $('revCount').textContent = `${revs.length} revision${revs.length === 1 ? '' : 's'}`;
-  $('revList').innerHTML = revs.length ? revs.map((r, i) => `
-    <div class="rev-row">
-      <div>
-        <b>${esc(r.ver)} · <span class="pill ${stageClass(r.stage)}">${esc(r.stage)}</span></b>
-        <small>${esc(r.note || 'Saved snapshot')} — ${esc(r.when)}</small>
-      </div>
-      <div class="rev-actions">
-        <span style="font-size:11px;color:var(--muted)">${Number(r.progress) || 0}%</span>
-        <button type="button" class="btn sm" data-restore="${i}">Restore</button>
-      </div>
-    </div>`).join('') : '<div class="empty" style="padding:18px">No revisions saved yet.</div>';
-
-  document.querySelectorAll('[data-restore]').forEach(btn => {
-    btn.onclick = () => {
-      const r = p.revisions[Number(btn.dataset.restore)];
-      if (!r) return;
-
-      // Restore the full project snapshot when available.
-      if (r.snapshot) {
-        const restored = normalizeProject({ ...r.snapshot, revisions: p.revisions });
-        Object.assign(p, restored);
-      } else {
-        // Compatibility with revisions saved by the earlier v0.1 app.
-        p.stage = STAGES.includes(r.stage) ? r.stage : p.stage;
-        p.progress = Math.max(0, Math.min(100, Number(r.progress) || 0));
-      }
-
-      p.updated = `Restored ${r.ver}`;
-      log(`Restored ${r.ver} of ${p.name}`);
-      save();
-      render();
-      renderDetail(p);
-      toast(`Restored snapshot ${r.ver}.`);
-    };
-  });
-
-  $('detailModules').innerHTML = Object.entries(modules).map(([k, v]) => `
-    <button class="workspace" data-detail-go="${k}"><div class="wico">✧</div><b>${v[0]}</b><small>${v[1]}</small></button>
-  `).join('');
-
-  document.querySelectorAll('[data-detail-go]').forEach(b => {
-    b.onclick = () => b.dataset.detailGo === 'projects'
-      ? showView('projects') : openModule(b.dataset.detailGo);
-  });
-}
-
-function openProject(id) {
-  const p = projects.find(x => x.id === id);
-  if (!p) return;
-  currentProject = id;
-  renderDetail(p);
-  showView('detail');
-}
-
-let currentModuleKey = null;
-
-function openModule(key) {
-  const m = modules[key];
-  if (!m) return;
-  currentModuleKey = key;
-  const proj = projects.find(p => p.id === currentProject);
-  $('moduleTitle').textContent = m[0];
-  $('moduleHeading').textContent = proj ? `${m[0]} · ${proj.name}` : m[0];
-  $('moduleSub').textContent = proj ? `Project ${currentProject}` : 'General workspace';
-  $('moduleDescription').textContent = m[1];
-  if (window.NovaSim) window.NovaSim.mount(key === 'simulation');
-  showView('module');
-}
-
-function openModal() {
-  $('modal').classList.add('show');
-  $('pName').focus();
-}
-
-function closeModal() {
-  $('modal').classList.remove('show');
-  $('projectForm').reset();
-}
-
-document.addEventListener('click', e => {
-  const btn = e.target.closest('#saveRevBtn');
-  if (!btn || !currentProject) return;
-  const p = projects.find(x => x.id === currentProject);
-  if (!p) return;
-
-  p.revisions = p.revisions || [];
-  const nextVer = `v1.${p.revisions.length}`;
-  const snapshot = JSON.parse(JSON.stringify({
-    id: p.id, name: p.name, type: p.type, stage: p.stage,
-    description: p.description, progress: p.progress,
-    updated: p.updated, created: p.created
-  }));
-
-  p.revisions.unshift({
-    ver: nextVer, stage: p.stage, progress: p.progress,
-    note: `Snapshot at ${p.stage} stage`,
-    when: new Date().toLocaleString(), snapshot
-  });
-  p.updated = `Saved ${nextVer}`;
-  log(`Saved revision ${nextVer}: ${p.name}`);
-  save();
-  render();
-  renderDetail(p);
-  toast(`Revision ${nextVer} saved.`);
-});
-
-$('newBtn').onclick = openModal;
-$('newBtn2').onclick = openModal;
-$('cancelModal').onclick = closeModal;
-$('modal').addEventListener('click', e => {
-  if (e.target === $('modal')) closeModal();
-});
-
-$('projectForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const name = $('pName').value.trim();
-  if (!name) return;
-  const stage = $('pStage').value;
-  const progress = STAGE_PROGRESS[stage] ?? 0;
-  const nextNum = Math.max(0, ...projects.map(p =>
-    Number((p.id.match(/\d+/) || [])[0]) || 0
-  )) + 1;
-  const id = 'NOVA-' + String(nextNum).padStart(3, '0');
-
-  const project = {
-    id, name, type: $('pType').value, stage,
-    description: $('pDesc').value.trim(), progress,
-    updated: 'Just created', created: new Date().toISOString(),
-    revisions: []
-  };
-  project.revisions.push({
-    ver: 'v1.0', stage, progress, note: 'Initial snapshot',
-    when: new Date().toLocaleString(),
-    snapshot: JSON.parse(JSON.stringify({
-      id: project.id, name: project.name, type: project.type,
-      stage: project.stage, description: project.description,
-      progress: project.progress, updated: project.updated,
-      created: project.created
-    }))
-  });
-
-  projects.unshift(project);
-  log(`Created project: ${name}`);
-  save();
-  render();
-  closeModal();
-  toast('Project created successfully.');
-});
-
-$('nav').addEventListener('click', e => {
-  const b = e.target.closest('[data-view]');
-  if (!b) return;
-  const v = b.dataset.view;
-  if (modules[v] && v !== 'projects') openModule(v);
-  else showView(v);
-});
-
-document.querySelectorAll('[data-go]').forEach(b => {
-  b.addEventListener('click', () => b.dataset.go === 'projects'
-    ? showView('projects') : openModule(b.dataset.go));
-});
-
-$('backProjects').onclick = () => showView('projects');
-$('backModule').onclick = () => currentProject
-  ? openProject(currentProject) : showView('dashboard');
-
-$('searchProjects').addEventListener('input', filterProjects);
-$('filterStage').addEventListener('change', filterProjects);
-
-function filterProjects() {
-  const q = $('searchProjects').value.toLowerCase();
-  const s = $('filterStage').value;
-  const list = projects.filter(p =>
-    (p.name + ' ' + p.id + ' ' + p.type + ' ' + p.description).toLowerCase().includes(q) &&
-    (!s || p.stage === s)
-  );
-  $('allProjectGrid').innerHTML = list.map(projectCard).join('') ||
-    '<div class="empty">No matching projects.</div>';
-  bindProjectOpenButtons();
-}
-
-$('exportBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify({
-    app: 'NOVA CircuitLab', version: '0.2', projects, activity
-  }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'nova-circuitlab-projects.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('Project data exported.');
-};
-
-$('importBtn').onclick = () => $('importFile').click();
-$('importFile').onchange = async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  try {
-    const data = JSON.parse(await file.text());
-    if (!data || typeof data !== 'object' || !Array.isArray(data.projects)) {
-      throw new Error('Invalid project file structure.');
-    }
-
-    const importedProjects = data.projects.map(normalizeProject);
-    const ids = importedProjects.map(p => p.id);
-    if (new Set(ids).size !== ids.length) {
-      throw new Error('Duplicate project IDs found.');
-    }
-
-    const importedActivity = Array.isArray(data.activity)
-      ? data.activity.filter(a => a && typeof a.title === 'string')
-        .map(a => ({ title: a.title, when: typeof a.when === 'string' ? a.when : '' }))
-      : [];
-
-    // Only replace existing data after every project has passed validation.
-    projects = importedProjects;
-    activity = importedActivity.slice(0, 100);
-    currentProject = null;
-    save();
-    render();
-    showView('dashboard');
-    toast('Project data imported.');
-  } catch (err) {
-    console.error('NOVA import failed:', err);
-    toast('Import failed: invalid or damaged project data.');
+  if (!p) {
+    el.innerHTML = '<p>Select a project to view its details.</p>';
+    return;
   }
 
-  e.target.value = '';
-};
+  el.innerHTML = `
+    <div class="project-detail-header">
+      <div>
+        <span class="project-id">${esc(p.id)}</span>
+        <h2>${esc(p.name)}</h2>
+        <p>${esc(p.description)}</p>
+      </div>
+      <span class="status ${stageClass(p.stage)}">${esc(p.stage)}</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" style="width:${p.progress}%"></div>
+    </div>
+    <p>${p.progress}% complete</p>
+    <label for="stageSelect">Project stage</label>
+    <select id="stageSelect">
+      ${STAGES.map(s => `
+        <option value="${s}" ${s === p.stage ? 'selected' : ''}>${s}</option>
+      `).join('')}
+    </select>
+    <label for="projectNote">Revision note</label>
+    <textarea id="projectNote" placeholder="Describe your changes..."></textarea>
+    <button class="btn" id="updateStageBtn">Update Stage</button>
+    <button class="btn" id="saveRevBtn">Save Revision</button>
+    <h3>Revision History</h3>
+    <div id="revisionList">
+      ${p.revisions.length ? p.revisions.map((r, i) => `
+        <div class="revision-item">
+          <div>
+            <strong>${esc(r.ver)}</strong>
+            <small>${esc(r.when)}</small>
+            <p>${esc(r.note)}</p>
+          </div>
+          <button class="btn btn-small" data-restore-revision="${i}">Restore</button>
+        </div>
+      `).join('') : '<p>No revisions saved yet.</p>'}
+    </div>
+  `;
 
-loadSavedData();
-render();
-"""
+  $('stageSelect').addEventListener('change', e => {
+    p.stage = e.target.value;
+    p.progress = STAGE_PROGRESS[p.stage];
+  });
 
-path = Path("/mnt/data/app.js")
-path.write_text(content, encoding="utf-8")
-print(f"Created {path.name} ({path.stat().st_size:,} bytes).")
+  $('updateStageBtn').addEventListener('click', () => {
+    p.stage = $('stageSelect').value;
+    p.progress = STAGE_PROGRESS[p.stage];
+    p.updated = new Date().toLocaleString();
+    logActivity(`Updated ${p.name} stage to ${p.stage}`);
+    save();
+    render();
+    toast('Project stage updated.');
+  });
+
+  $('saveRevBtn').addEventListener('click', () => {
+    const next = p.revisions.length + 1;
+    p.revisions.push({
+      ver: `v1.${next}`,
+      stage: p.stage,
+      progress: p.progress,
+      note: $('projectNote').value.trim() || 'Saved project snapshot',
+      when: new Date().toLocaleString(),
+      snapshot: {
+        name: p.name,
+        type: p.type,
+        description: p.description,
+        stage: p.stage,
+        progress: p.progress
+      }
+    });
+    logActivity(`Saved revision for ${p.name}`);
+    save();
+    render();
+    toast('Revision saved.');
+  });
+
+  el.querySelectorAll('[data-restore-revision]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      restoreRevision(Number(btn.dataset.restoreRevision));
+    });
+  });
+}
+
+function restoreRevision(index) {
+  const p = getCurrentProject();
+  if (!p || !p.revisions[index]) return;
+
+  const r = p.revisions[index];
+  p.stage = STAGES.includes(r.stage) ? r.stage : 'Planning';
+  p.progress = Number.isFinite(Number(r.progress))
+    ? Number(r.progress)
+    : STAGE_PROGRESS[p.stage];
+
+  if (r.snapshot) {
+    if (typeof r.snapshot.name === 'string') p.name = r.snapshot.name;
+    if (typeof r.snapshot.type === 'string') p.type = r.snapshot.type;
+    if (typeof r.snapshot.description === 'string') p.description = r.snapshot.description;
+  }
+
+  p.updated = new Date().toLocaleString();
+  logActivity(`Restored ${r.ver} for ${p.name}`);
+  save();
+  render();
+  toast('Revision restored.');
+}
