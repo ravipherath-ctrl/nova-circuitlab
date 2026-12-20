@@ -755,6 +755,396 @@ $('saveCreationBtn').addEventListener('click', () => {
   toast('Design record saved.');
 });
 
+/* =====================================
+   NOVA CircuitLab - Circuit Designer v1
+===================================== */
+
+let designerTool = null;
+let designerConnectMode = false;
+let designerFirstConnection = null;
+let designerSelected = null;
+
+const DESIGNER_TYPES = {
+  resistor: { label: 'Resistor', prefix: 'R', value: '10 kΩ' },
+  capacitor: { label: 'Capacitor', prefix: 'C', value: '100 µF' },
+  led: { label: 'LED', prefix: 'D', value: 'Red LED' },
+  battery: { label: 'Battery', prefix: 'V', value: '5 V' },
+  ground: { label: 'Ground', prefix: 'GND', value: '0 V' }
+};
+
+function getDesignerProject() {
+  return projects.find(p => p.id === currentProject) || null;
+}
+
+function ensureDesignerData(project) {
+  if (!project.designer) {
+    project.designer = { components: [], wires: [] };
+  }
+  if (!Array.isArray(project.designer.components)) {
+    project.designer.components = [];
+  }
+  if (!Array.isArray(project.designer.wires)) {
+    project.designer.wires = [];
+  }
+}
+
+function renderDesigner() {
+  const select = $('designerProjectSelect');
+
+  if (!projects.some(p => p.id === currentProject)) {
+    currentProject = projects.length ? projects[0].id : null;
+  }
+
+  select.innerHTML = projects.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.id)}</option>`
+  ).join('');
+
+  select.value = currentProject || '';
+
+  const project = getDesignerProject();
+  const empty = $('designerEmpty');
+  const hasProject = Boolean(project);
+
+  empty.style.display = hasProject ? 'none' : 'block';
+
+  [
+    'designerCanvas',
+    'designerConnectBtn',
+    'designerDeleteBtn',
+    'designerClearBtn',
+    'designerApplyBtn',
+    'designerSaveBtn'
+  ].forEach(id => {
+    $(id).style.display = hasProject ? '' : 'none';
+  });
+
+  if (!project) {
+    $('designerParts').innerHTML = '';
+    $('designerWires').innerHTML = '';
+    $('designerSelectionInfo').textContent = 'No project selected.';
+    return;
+  }
+
+  ensureDesignerData(project);
+
+  designerSelected = null;
+  designerFirstConnection = null;
+  designerConnectMode = false;
+
+  $('designerConnectBtn').textContent = 'Connect Components';
+  $('designerSelectionInfo').textContent =
+    'Select a component to edit its properties.';
+
+  $('designerPartName').value = '';
+  $('designerPartValue').value = '';
+
+  drawDesigner(project);
+  $('designerStatus').textContent =
+    `${project.designer.components.length} components · ${project.designer.wires.length} wires`;
+}
+
+function drawDesigner(project) {
+  const parts = project.designer.components;
+  const wires = project.designer.wires;
+
+  $('designerWires').innerHTML = wires.map(wire => {
+    const from = parts.find(p => p.id === wire.from);
+    const to = parts.find(p => p.id === wire.to);
+
+    if (!from || !to) return '';
+
+    return `
+      <g>
+        <line x1="${from.x}" y1="${from.y}"
+          x2="${to.x}" y2="${to.y}"
+          stroke="#57c8e8" stroke-width="3"
+          stroke-linecap="round"/>
+      </g>
+    `;
+  }).join('');
+
+  $('designerParts').innerHTML = parts.map(part => {
+    const selected = part.id === designerSelected;
+    let symbol = '';
+
+    if (part.type === 'resistor') {
+      symbol = `
+        <path d="M-35 0 L-23 0 L-17 -10 L-7 10
+          L3 -10 L13 10 L23 0 L35 0"
+          fill="none" stroke="#f3c66a" stroke-width="3"/>
+      `;
+    } else if (part.type === 'capacitor') {
+      symbol = `
+        <path d="M-35 0 H-7 M-7 -16 V16 M7 -16 V16 M7 0 H35"
+          fill="none" stroke="#70d8f2" stroke-width="3"/>
+      `;
+    } else if (part.type === 'led') {
+      symbol = `
+        <path d="M-35 0 H-13 M-13 -13 L13 0 L-13 13 Z M13 0 H35"
+          fill="none" stroke="#ff7373" stroke-width="3"/>
+        <path d="M0 -20 L13 -31 M7 -31 H13 V-25"
+          fill="none" stroke="#ffaaaa" stroke-width="2"/>
+      `;
+    } else if (part.type === 'battery') {
+      symbol = `
+        <path d="M-35 0 H-10 M-10 -17 V17 M2 -10 V10
+          M2 0 H35" fill="none" stroke="#8fd6a9" stroke-width="3"/>
+      `;
+    } else {
+      symbol = `
+        <path d="M0 -18 V0 M-18 0 H18 M-12 8 H12 M-6 16 H6"
+          fill="none" stroke="#a8b8d1" stroke-width="3"/>
+      `;
+    }
+
+    return `
+      <g data-designer-part="${esc(part.id)}"
+        transform="translate(${part.x} ${part.y})"
+        style="cursor:pointer">
+        <rect x="-47" y="-38" width="94" height="76"
+          rx="9" fill="${selected ? '#244c78' : '#14243a'}"
+          stroke="${selected ? '#66a5ff' : '#405a78'}"
+          stroke-width="${selected ? 2.5 : 1.3}"/>
+        ${symbol}
+        <text x="0" y="27" text-anchor="middle"
+          fill="#e8eef8" font-size="11" font-weight="bold">
+          ${esc(part.name)}
+        </text>
+        <text x="0" y="50" text-anchor="middle"
+          fill="#9fb3cc" font-size="10">
+          ${esc(part.value)}
+        </text>
+      </g>
+    `;
+  }).join('');
+}
+
+function nextDesignerReference(project, type) {
+  const prefix = DESIGNER_TYPES[type].prefix;
+  const used = project.designer.components
+    .map(p => p.name)
+    .filter(name => name.startsWith(prefix));
+
+  let n = 1;
+  while (used.includes(`${prefix}${n}`)) n++;
+
+  return `${prefix}${n}`;
+}
+
+function addDesignerPart(type, x, y) {
+  const project = getDesignerProject();
+  if (!project || !DESIGNER_TYPES[type]) return;
+
+  ensureDesignerData(project);
+
+  const reference = nextDesignerReference(project, type);
+
+  const part = {
+    id: `design-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
+    type,
+    name: reference,
+    value: DESIGNER_TYPES[type].value,
+    x: Math.round(Math.max(55, Math.min(845, x))),
+    y: Math.round(Math.max(55, Math.min(465, y)))
+  };
+
+  project.designer.components.push(part);
+  designerSelected = part.id;
+
+  drawDesigner(project);
+  selectDesignerPart(part);
+
+  $('designerStatus').textContent = 'Unsaved circuit changes.';
+}
+
+function selectDesignerPart(part) {
+  designerSelected = part.id;
+
+  $('designerPartName').value = part.name;
+  $('designerPartValue').value = part.value;
+
+  $('designerSelectionInfo').textContent =
+    `${DESIGNER_TYPES[part.type].label} selected`;
+
+  const project = getDesignerProject();
+  if (project) drawDesigner(project);
+}
+
+$('designerProjectSelect').addEventListener('change', e => {
+  currentProject = e.target.value || null;
+  renderDesigner();
+});
+
+document.querySelectorAll('[data-add-component]').forEach(button => {
+  button.addEventListener('click', () => {
+    designerTool = button.dataset.addComponent;
+    designerConnectMode = false;
+    designerFirstConnection = null;
+
+    $('designerStatus').textContent =
+      `Selected ${DESIGNER_TYPES[designerTool].label}. Tap the canvas to place it.`;
+  });
+});
+
+$('designerCanvas').addEventListener('click', e => {
+  const project = getDesignerProject();
+  if (!project) return;
+
+  const partElement = e.target.closest('[data-designer-part]');
+
+  if (partElement) {
+    const part = project.designer.components.find(
+      p => p.id === partElement.dataset.designerPart
+    );
+
+    if (!part) return;
+
+    if (designerConnectMode) {
+      if (!designerFirstConnection) {
+        designerFirstConnection = part.id;
+        $('designerStatus').textContent =
+          `First component: ${part.name}. Select another component.`;
+        return;
+      }
+
+      if (designerFirstConnection === part.id) return;
+
+      const duplicate = project.designer.wires.some(w =>
+        (w.from === designerFirstConnection && w.to === part.id) ||
+        (w.from === part.id && w.to === designerFirstConnection)
+      );
+
+      if (!duplicate) {
+        project.designer.wires.push({
+          id: `wire-${Date.now()}`,
+          from: designerFirstConnection,
+          to: part.id
+        });
+      }
+
+      designerFirstConnection = null;
+      designerConnectMode = false;
+      $('designerConnectBtn').textContent = 'Connect Components';
+
+      drawDesigner(project);
+      $('designerStatus').textContent = 'Connection added. Save your circuit.';
+      return;
+    }
+
+    designerTool = null;
+    selectDesignerPart(part);
+    return;
+  }
+
+  if (designerTool) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * 900 / rect.width;
+    const y = (e.clientY - rect.top) * 520 / rect.height;
+
+    addDesignerPart(designerTool, x, y);
+    designerTool = null;
+    return;
+  }
+
+  designerSelected = null;
+  $('designerSelectionInfo').textContent =
+    'Select a component to edit its properties.';
+  drawDesigner(project);
+});
+
+$('designerConnectBtn').addEventListener('click', () => {
+  designerTool = null;
+  designerConnectMode = !designerConnectMode;
+  designerFirstConnection = null;
+
+  $('designerConnectBtn').textContent = designerConnectMode
+    ? 'Cancel Connection'
+    : 'Connect Components';
+
+  $('designerStatus').textContent = designerConnectMode
+    ? 'Select the first component, then the second component.'
+    : 'Connection mode cancelled.';
+});
+
+$('designerApplyBtn').addEventListener('click', () => {
+  const project = getDesignerProject();
+  if (!project || !designerSelected) {
+    toast('Select a component first.');
+    return;
+  }
+
+  const part = project.designer.components.find(
+    p => p.id === designerSelected
+  );
+
+  if (!part) return;
+
+  const name = $('designerPartName').value.trim();
+  if (!name) {
+    toast('Component reference cannot be empty.');
+    return;
+  }
+
+  part.name = name;
+  part.value = $('designerPartValue').value.trim();
+
+  drawDesigner(project);
+  $('designerStatus').textContent = 'Unsaved property changes.';
+  toast('Component properties updated.');
+});
+
+$('designerDeleteBtn').addEventListener('click', () => {
+  const project = getDesignerProject();
+  if (!project || !designerSelected) {
+    toast('Select a component first.');
+    return;
+  }
+
+  const id = designerSelected;
+
+  project.designer.components =
+    project.designer.components.filter(p => p.id !== id);
+
+  project.designer.wires =
+    project.designer.wires.filter(w => w.from !== id && w.to !== id);
+
+  designerSelected = null;
+  renderDesigner();
+
+  $('designerStatus').textContent = 'Component deleted. Save your circuit.';
+});
+
+$('designerClearBtn').addEventListener('click', () => {
+  const project = getDesignerProject();
+  if (!project) return;
+
+  if (!confirm('Clear all components and wires in this project?')) return;
+
+  project.designer = { components: [], wires: [] };
+  designerSelected = null;
+  designerTool = null;
+  renderDesigner();
+
+  $('designerStatus').textContent = 'Canvas cleared. Save your circuit.';
+});
+
+$('designerSaveBtn').addEventListener('click', () => {
+  const project = getDesignerProject();
+  if (!project) return;
+
+  ensureDesignerData(project);
+  project.updated = 'Circuit design saved';
+
+  log(`Circuit design saved: ${project.name}`);
+  save();
+  render();
+
+  $('designerStatus').textContent =
+    `Saved · ${project.designer.components.length} components · ${project.designer.wires.length} wires`;
+
+  toast('Circuit design saved successfully.');
+});
+
 
 function openModal() {
   $('modal').classList.add('show');
