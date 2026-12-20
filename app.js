@@ -482,9 +482,20 @@ $('projectForm').addEventListener('submit', e => {
   const project = {
     id, name, type: $('pType').value, stage,
     description: $('pDesc').value.trim(), progress,
+    
     updated: 'Just created', created: new Date().toISOString(),
-    revisions: []
+    revisions: [],
+    planning: {
+      goals: '',
+      requirements: '',
+      inputs: '',
+      outputs: '',
+      power: '',
+      constraints: '',
+      safety: ''
+    }
   };
+
   project.revisions.push({
     ver: 'v1.0', stage, progress, note: 'Initial snapshot',
     when: new Date().toLocaleString(),
