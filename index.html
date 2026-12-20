@@ -242,6 +242,86 @@
 
 </div>
 
+<div id="circuitDesigner" style="display:none;margin-top:18px">
+
+  <div class="planning-toolbar">
+    <div>
+      <b>Circuit Schematic Workspace</b>
+      <small>Place components and create circuit connections.</small>
+    </div>
+    <div class="planning-project">
+      <label for="designerProjectSelect">Active Project</label>
+      <select id="designerProjectSelect"></select>
+    </div>
+  </div>
+
+  <div class="designer-toolbar">
+    <div>
+      <b>Component Palette</b>
+      <small>Select a component, then tap the canvas to place it.</small>
+    </div>
+    <div class="designer-palette">
+      <button type="button" class="btn sm" data-add-component="resistor">Resistor</button>
+      <button type="button" class="btn sm" data-add-component="capacitor">Capacitor</button>
+      <button type="button" class="btn sm" data-add-component="led">LED</button>
+      <button type="button" class="btn sm" data-add-component="battery">Battery</button>
+      <button type="button" class="btn sm" data-add-component="ground">Ground</button>
+    </div>
+  </div>
+
+  <div class="designer-tools">
+    <button type="button" class="btn" id="designerConnectBtn">Connect Components</button>
+    <button type="button" class="btn" id="designerDeleteBtn">Delete Selected</button>
+    <button type="button" class="btn" id="designerClearBtn">Clear Canvas</button>
+  </div>
+
+  <div class="designer-canvas-wrap">
+    <svg id="designerCanvas" viewBox="0 0 900 520"
+      role="img" aria-label="Circuit design canvas">
+      <defs>
+        <pattern id="designerGrid" width="20" height="20"
+          patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1" fill="#344a66"/>
+        </pattern>
+      </defs>
+      <rect width="900" height="520" fill="#0b1422"/>
+      <rect width="900" height="520" fill="url(#designerGrid)"/>
+      <g id="designerWires"></g>
+      <g id="designerParts"></g>
+    </svg>
+  </div>
+
+  <div class="designer-properties">
+    <h3>Component Properties</h3>
+    <p id="designerSelectionInfo">Select a component to edit its properties.</p>
+    <div class="designer-property-grid">
+      <div class="field">
+        <label for="designerPartName">Reference / Name</label>
+        <input id="designerPartName" maxlength="30" placeholder="e.g. R1">
+      </div>
+      <div class="field">
+        <label for="designerPartValue">Value</label>
+        <input id="designerPartValue" maxlength="40" placeholder="e.g. 10 kΩ">
+      </div>
+    </div>
+    <button type="button" class="btn primary" id="designerApplyBtn">
+      Apply Properties
+    </button>
+  </div>
+
+  <div class="planning-actions">
+    <span id="designerStatus">Your circuit is not saved yet.</span>
+    <button type="button" class="btn primary" id="designerSaveBtn">
+      Save Circuit
+    </button>
+  </div>
+
+  <div id="designerEmpty" class="empty" style="display:none">
+    Create a project first to start designing a circuit.
+  </div>
+
+</div>
+
     <div id="simLab" style="display:none;margin-top:18px">
       <div class="sim-grid">
         <div class="sim-box">
