@@ -139,6 +139,33 @@ function normalizeProject(p) {
           },
           notes: ''
         }
+    
+    designer: p.designer && typeof p.designer === 'object'
+      ? {
+          components: Array.isArray(p.designer.components)
+            ? p.designer.components
+                .filter(part => part && typeof part === 'object')
+                .map((part, index) => ({
+                  id: String(part.id || `D${index + 1}`),
+                  type: String(part.type || 'resistor'),
+                  name: String(part.name || `R${index + 1}`),
+                  value: String(part.value || ''),
+                  x: Math.max(20, Math.min(880, Number(part.x) || 100)),
+                  y: Math.max(20, Math.min(500, Number(part.y) || 100))
+                }))
+            : [],
+          wires: Array.isArray(p.designer.wires)
+            ? p.designer.wires
+                .filter(w => w && typeof w === 'object')
+                .map(w => ({
+                  id: String(w.id || ''),
+                  from: String(w.from || ''),
+                  to: String(w.to || '')
+                }))
+            : []
+        }
+      : { components: [], wires: [] }
+
   };
 }
 
