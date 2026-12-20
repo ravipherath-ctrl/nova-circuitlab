@@ -758,6 +758,11 @@ document.addEventListener('click', e => {
       constraints: '',
       safety: ''
     }
+        creation: p.creation || {
+      components: [],
+      checklist: {},
+      notes: ''
+  }
   }));
 
 
