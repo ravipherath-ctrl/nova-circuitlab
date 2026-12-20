@@ -384,7 +384,11 @@ function openModule(key) {
     $('modulePlaceholder').style.display = 'none';
     renderPlanning();
   }
-
+  if (key === 'creation') {
+    $('creationStudio').style.display = 'block';
+    $('modulePlaceholder').style.display = 'none';
+    renderCreation();
+  }
   if (key === 'simulation' && window.NovaSim) {
     window.NovaSim.mount(true);
   }
