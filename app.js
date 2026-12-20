@@ -167,7 +167,6 @@ function normalizeProject(p) {
                     ? w.toPin : 'center'
                 }))
             : []
-            : []
         }
       : { components: [], wires: [] }
 
