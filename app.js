@@ -847,20 +847,30 @@ function drawDesigner(project) {
   const parts = project.designer.components;
   const wires = project.designer.wires;
 
-  $('designerWires').innerHTML = wires.map(wire => {
+    $('designerWires').innerHTML = wires.map(wire => {
     const from = parts.find(p => p.id === wire.from);
     const to = parts.find(p => p.id === wire.to);
 
     if (!from || !to) return '';
 
+    const x1 = from.x + (
+      wire.fromPin === 'left' ? -35 :
+      wire.fromPin === 'right' ? 35 : 0
+    );
+
+    const x2 = to.x + (
+      wire.toPin === 'left' ? -35 :
+      wire.toPin === 'right' ? 35 : 0
+    );
+
     return `
-      <g>
-        <line x1="${from.x}" y1="${from.y}"
-          x2="${to.x}" y2="${to.y}"
-          stroke="#57c8e8" stroke-width="3"
-          stroke-linecap="round"/>
-      </g>
+      <line x1="${x1}" y1="${from.y}"
+        x2="${x2}" y2="${to.y}"
+        stroke="#57c8e8"
+        stroke-width="3"
+        stroke-linecap="round"/>
     `;
+  }).join('');
   }).join('');
 
   $('designerParts').innerHTML = parts.map(part => {
@@ -910,6 +920,19 @@ function drawDesigner(project) {
           stroke="${selected ? '#66a5ff' : '#405a78'}"
           stroke-width="${selected ? 2.5 : 1.3}"/>
         ${symbol}
+                <circle
+          data-designer-terminal="${esc(part.id)}|left"
+          cx="-35" cy="0" r="7"
+          fill="#57c8e8"
+          stroke="#ffffff" stroke-width="1.5"
+          style="cursor:crosshair"/>
+
+        <circle
+          data-designer-terminal="${esc(part.id)}|right"
+          cx="35" cy="0" r="7"
+          fill="#57c8e8"
+          stroke="#ffffff" stroke-width="1.5"
+          style="cursor:crosshair"/>
         <text x="0" y="27" text-anchor="middle"
           fill="#e8eef8" font-size="11" font-weight="bold">
           ${esc(part.name)}
@@ -994,6 +1017,66 @@ $('designerCanvas').addEventListener('click', e => {
   const project = getDesignerProject();
   if (!project) return;
 
+    const terminalElement = e.target.closest(
+    '[data-designer-terminal]'
+  );
+
+  if (terminalElement && designerConnectMode) {
+    const terminalData =
+      terminalElement.dataset.designerTerminal.split('|');
+
+    const connection = {
+      id: terminalData[0],
+      pin: terminalData[1]
+    };
+
+    if (!designerFirstConnection) {
+      designerFirstConnection = connection;
+
+      $('designerStatus').textContent =
+        'First terminal selected. Select another terminal.';
+
+      return;
+    }
+
+    if (
+      designerFirstConnection.id === connection.id &&
+      designerFirstConnection.pin === connection.pin
+    ) {
+      return;
+    }
+
+    const duplicate = project.designer.wires.some(w =>
+      w.from === designerFirstConnection.id &&
+      w.fromPin === designerFirstConnection.pin &&
+      w.to === connection.id &&
+      w.toPin === connection.pin
+    );
+
+    if (!duplicate) {
+      project.designer.wires.push({
+        id: `wire-${Date.now()}`,
+        from: designerFirstConnection.id,
+        fromPin: designerFirstConnection.pin,
+        to: connection.id,
+        toPin: connection.pin
+      });
+    }
+
+    designerFirstConnection = null;
+    designerConnectMode = false;
+
+    $('designerConnectBtn').textContent =
+      'Connect Components';
+
+    drawDesigner(project);
+
+    $('designerStatus').textContent =
+      'Terminal connection added. Save your circuit.';
+
+    return;
+  }
+
   const partElement = e.target.closest('[data-designer-part]');
 
   if (partElement) {
@@ -1004,34 +1087,8 @@ $('designerCanvas').addEventListener('click', e => {
     if (!part) return;
 
     if (designerConnectMode) {
-      if (!designerFirstConnection) {
-        designerFirstConnection = part.id;
-        $('designerStatus').textContent =
-          `First component: ${part.name}. Select another component.`;
-        return;
-      }
-
-      if (designerFirstConnection === part.id) return;
-
-      const duplicate = project.designer.wires.some(w =>
-        (w.from === designerFirstConnection && w.to === part.id) ||
-        (w.from === part.id && w.to === designerFirstConnection)
-      );
-
-      if (!duplicate) {
-        project.designer.wires.push({
-          id: `wire-${Date.now()}`,
-          from: designerFirstConnection,
-          to: part.id
-        });
-      }
-
-      designerFirstConnection = null;
-      designerConnectMode = false;
-      $('designerConnectBtn').textContent = 'Connect Components';
-
-      drawDesigner(project);
-      $('designerStatus').textContent = 'Connection added. Save your circuit.';
+      $('designerStatus').textContent =
+        'Please tap a blue terminal dot to connect.';
       return;
     }
 
