@@ -740,6 +740,7 @@ document.addEventListener('click', e => {
   p.revisions = p.revisions || [];
   const nextVer = `v1.${p.revisions.length}`;
 
+ 
   const snapshot = JSON.parse(JSON.stringify({
     id: p.id,
     name: p.name,
@@ -757,13 +758,14 @@ document.addEventListener('click', e => {
       power: '',
       constraints: '',
       safety: ''
-    }
-        creation: p.creation || {
+    },
+    creation: p.creation || {
       components: [],
       checklist: {},
       notes: ''
-  }
+    }
   }));
+
 
 
   p.revisions.unshift({
