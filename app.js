@@ -838,7 +838,7 @@ $('projectForm').addEventListener('submit', e => {
       updated: project.updated,
       created: project.created,
       planning: project.planning
-
+      creation: project.creation
     }))
   });
 
