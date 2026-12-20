@@ -1176,6 +1176,7 @@ function drawDesigner(project) {
       </g>
     `;
   }).join('');
+  renderDesignerNodeInspector(project);
 }
 
 function nextDesignerReference(project, type) {
