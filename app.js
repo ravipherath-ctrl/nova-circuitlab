@@ -352,6 +352,78 @@ function openModule(key) {
   showView('module');
 }
 
+function renderPlanning() {
+  const select = $('planningProjectSelect');
+  const form = $('planningForm');
+  const empty = $('planningEmpty');
+
+  // Select a valid project.
+  if (!projects.some(p => p.id === currentProject)) {
+    currentProject = projects.length ? projects[0].id : null;
+  }
+
+  select.innerHTML = projects.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.id)}</option>`
+  ).join('');
+
+  select.value = currentProject || '';
+
+  const project = projects.find(p => p.id === currentProject);
+  const hasProject = Boolean(project);
+
+  form.style.display = hasProject ? 'block' : 'none';
+  empty.style.display = hasProject ? 'none' : 'block';
+
+  if (!project) return;
+
+  const data = project.planning || {};
+
+  $('planGoals').value = data.goals || '';
+  $('planRequirements').value = data.requirements || '';
+  $('planInputs').value = data.inputs || '';
+  $('planOutputs').value = data.outputs || '';
+  $('planPower').value = data.power || '';
+  $('planConstraints').value = data.constraints || '';
+  $('planSafety').value = data.safety || '';
+}
+
+// Change the active project.
+$('planningProjectSelect').addEventListener('change', e => {
+  currentProject = e.target.value || null;
+  openModule('planning');
+});
+
+// Save planning information.
+$('planningForm').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const project = projects.find(p => p.id === currentProject);
+
+  if (!project) {
+    toast('Create a project before saving planning.');
+    return;
+  }
+
+  project.planning = {
+    goals: $('planGoals').value.trim(),
+    requirements: $('planRequirements').value.trim(),
+    inputs: $('planInputs').value.trim(),
+    outputs: $('planOutputs').value.trim(),
+    power: $('planPower').value.trim(),
+    constraints: $('planConstraints').value.trim(),
+    safety: $('planSafety').value.trim()
+  };
+
+  project.updated = 'Planning saved';
+
+  log(`Planning saved: ${project.name}`);
+  save();
+  render();
+
+  toast('Planning saved for this project.');
+});
+
+
 function openModal() {
   $('modal').classList.add('show');
   $('pName').focus();
