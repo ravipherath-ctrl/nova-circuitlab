@@ -1252,6 +1252,10 @@ $('projectForm').addEventListener('submit', e => {
       },
       notes: ''
     }
+        designer: {
+      components: [],
+      wires: []
+  }
   };
 
   project.revisions.push({
@@ -1265,7 +1269,8 @@ $('projectForm').addEventListener('submit', e => {
       updated: project.updated,
       created: project.created,
       planning: project.planning,
-      creation: project.creation
+      creation: project.creation,
+      designer: project.designer
     }))
   });
 
