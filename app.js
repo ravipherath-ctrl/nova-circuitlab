@@ -518,8 +518,12 @@ $('projectForm').addEventListener('submit', e => {
     snapshot: JSON.parse(JSON.stringify({
       id: project.id, name: project.name, type: project.type,
       stage: project.stage, description: project.description,
-      progress: project.progress, updated: project.updated,
-      created: project.created
+      
+      progress: project.progress,
+      updated: project.updated,
+      created: project.created,
+      planning: project.planning
+
     }))
   });
 
