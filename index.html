@@ -160,6 +160,88 @@
 
 </div>
 
+<div id="creationStudio" style="display:none;margin-top:18px">
+
+  <div class="planning-toolbar">
+    <div>
+      <b>Engineering Design Workspace</b>
+      <small>Prepare components and organize your circuit design.</small>
+    </div>
+    <div class="planning-project">
+      <label for="creationProjectSelect">Active Project</label>
+      <select id="creationProjectSelect"></select>
+    </div>
+  </div>
+
+  <div class="creation-section">
+    <h3>01 · Planning Overview</h3>
+    <p class="creation-help">Information imported from Planning Studio.</p>
+    <div id="creationPlanningSummary" class="creation-summary">
+      <div class="empty">Planning information will appear here.</div>
+    </div>
+  </div>
+
+  <div class="creation-section">
+    <h3>02 · Component List</h3>
+    <p class="creation-help">Add the electronic components required for this project.</p>
+
+    <form id="componentForm">
+      <div class="creation-input-grid">
+        <div class="field">
+          <label for="newPartName">Component</label>
+          <input id="newPartName" required maxlength="80"
+            placeholder="e.g. Resistor">
+        </div>
+        <div class="field">
+          <label for="newPartValue">Value / Rating</label>
+          <input id="newPartValue" maxlength="60"
+            placeholder="e.g. 10 kΩ">
+        </div>
+        <div class="field">
+          <label for="newPartQty">Quantity</label>
+          <input id="newPartQty" type="number" min="1" max="999"
+            value="1" required>
+        </div>
+        <div class="field">
+          <label for="newPartPurpose">Purpose</label>
+          <input id="newPartPurpose" maxlength="120"
+            placeholder="e.g. Voltage division">
+        </div>
+      </div>
+      <button class="btn primary" type="submit">＋ Add Component</button>
+    </form>
+
+    <div id="creationComponentList" class="creation-component-list">
+      <div class="empty">No components added yet.</div>
+    </div>
+  </div>
+
+  <div class="creation-section">
+    <h3>03 · Design Checklist</h3>
+    <p class="creation-help">Track the important preparation steps.</p>
+    <div id="creationChecklist" class="creation-checklist"></div>
+  </div>
+
+  <div class="creation-section">
+    <h3>04 · Design Notes</h3>
+    <textarea id="creationNotes" class="creation-notes"
+      rows="5" maxlength="5000"
+      placeholder="Write design ideas, calculations, decisions and technical notes..."></textarea>
+  </div>
+
+  <div class="planning-actions">
+    <span id="creationSaveStatus">Remember to save your design record.</span>
+    <button class="btn primary" id="saveCreationBtn" type="button">
+      Save Design Record
+    </button>
+  </div>
+
+  <div id="creationEmpty" class="empty" style="display:none">
+    Create a project first to start its design record.
+  </div>
+
+</div>
+
     <div id="simLab" style="display:none;margin-top:18px">
       <div class="sim-grid">
         <div class="sim-box">
