@@ -167,7 +167,7 @@ function openModal(){$('modal').classList.add('show');$('pName').focus()}
 function closeModal(){$('modal').classList.remove('show');$('projectForm').reset()}
 $('newBtn').onclick=openModal;$('newBtn2').onclick=openModal;$('cancelModal').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 $('projectForm').addEventListener('submit',e=>{e.preventDefault();const name=$('pName').value.trim();if(!name)return;const id='NOVA-'+String(Math.max(0,...projects.map(p=>Number((p.id.match(/\d+/)||[])[0])||0))+1).padStart(3,'0');projects.unshift({id,name,type:$('pType').value,stage:$('pStage').value,description:$('pDesc').value.trim(),progress:0,updated:'Just created',created:new Date().toISOString()});log(`Created project: ${name}`);save();render();closeModal();toast('Project created successfully.')});
-$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;showView(b.dataset.view)});
+$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;const v=b.dataset.view;if(modules[v]&&v!=='projects'){openModule(v)}else{showView(v)}});
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>openModule(b.dataset.go)));
 $('backProjects').onclick=()=>showView('projects');$('backModule').onclick=()=>currentProject?openProject(currentProject):showView('dashboard');
 $('searchProjects').addEventListener('input',filterProjects);$('filterStage').addEventListener('change',filterProjects);
