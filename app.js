@@ -467,6 +467,259 @@ $('planningForm').addEventListener('submit', e => {
   toast('Planning saved for this project.');
 });
 
+const CREATION_CHECKS = [
+  ['goals', 'Review project goals'],
+  ['requirements', 'Confirm functional requirements'],
+  ['components', 'Identify required components'],
+  ['ratings', 'Check component ratings'],
+  ['safety', 'Review power limits and safety'],
+  ['schematic', 'Prepare circuit schematic']
+];
+
+function renderCreation() {
+  const select = $('creationProjectSelect');
+  const form = $('componentForm');
+  const empty = $('creationEmpty');
+
+  if (!projects.some(p => p.id === currentProject)) {
+    currentProject = projects.length ? projects[0].id : null;
+  }
+
+  select.innerHTML = projects.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.id)}</option>`
+  ).join('');
+
+  select.value = currentProject || '';
+
+  const project = projects.find(p => p.id === currentProject);
+  const hasProject = Boolean(project);
+
+  empty.style.display = hasProject ? 'none' : 'block';
+  form.style.display = hasProject ? 'block' : 'none';
+  $('saveCreationBtn').disabled = !hasProject;
+
+  if (!project) {
+    $('creationPlanningSummary').innerHTML =
+      '<div class="empty">Create a project to begin.</div>';
+    $('creationComponentList').innerHTML =
+      '<div class="empty">No project selected.</div>';
+    $('creationChecklist').innerHTML = '';
+    $('creationNotes').value = '';
+    return;
+  }
+
+  if (!project.creation) {
+    project.creation = {
+      components: [],
+      checklist: {},
+      notes: ''
+    };
+  }
+
+  const plan = project.planning || {};
+
+  const summaryItems = [
+    ['Project Goals', plan.goals],
+    ['Requirements', plan.requirements],
+    ['Inputs', plan.inputs],
+    ['Outputs', plan.outputs],
+    ['Power Limits', plan.power],
+    ['Design Constraints', plan.constraints],
+    ['Safety Notes', plan.safety]
+  ];
+
+  const hasPlanning = summaryItems.some(item =>
+    String(item[1] || '').trim()
+  );
+
+  $('creationPlanningSummary').innerHTML = hasPlanning
+    ? summaryItems.map(item => `
+        <div class="creation-summary-item">
+          <b>${esc(item[0])}</b>
+          <p>${esc(item[1] || 'Not specified yet.')}</p>
+        </div>
+      `).join('')
+    : '<div class="empty">No planning information yet. Add details in Planning Studio.</div>';
+
+  const parts = project.creation.components || [];
+
+  $('creationComponentList').innerHTML = parts.length
+    ? parts.map(part => `
+        <div class="creation-part">
+          <div>
+            <b>${esc(part.name)}</b>
+            <small>
+              ${esc(part.value || 'Value not specified')}
+              · Qty: ${part.quantity}
+            </small>
+            <small>${esc(part.purpose || 'Purpose not specified')}</small>
+          </div>
+          <button type="button" class="btn sm"
+            data-remove-part="${esc(part.id)}">Remove</button>
+        </div>
+      `).join('')
+    : '<div class="empty">No components added yet.</div>';
+
+  const checks = project.creation.checklist || {};
+
+  $('creationChecklist').innerHTML = CREATION_CHECKS.map(([key, label]) => `
+    <label class="creation-check">
+      <input type="checkbox"
+        data-creation-check="${key}"
+        ${checks[key] ? 'checked' : ''}>
+      <span>${esc(label)}</span>
+    </label>
+  `).join('');
+
+  $('creationNotes').value = project.creation.notes || '';
+  $('creationSaveStatus').textContent = 'Remember to save your design record.';
+}
+
+
+// Change active Creation Studio project.
+$('creationProjectSelect').addEventListener('change', e => {
+  currentProject = e.target.value || null;
+  openModule('creation');
+});
+
+
+// Add a component to the active project.
+$('componentForm').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const project = projects.find(p => p.id === currentProject);
+
+  if (!project) {
+    toast('Create a project before adding components.');
+    return;
+  }
+
+  const name = $('newPartName').value.trim();
+
+  if (!name) {
+    toast('Enter a component name.');
+    return;
+  }
+
+  const quantity = Number($('newPartQty').value);
+
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+    toast('Quantity must be between 1 and 999.');
+    return;
+  }
+
+  if (!project.creation) {
+    project.creation = {
+      components: [],
+      checklist: {},
+      notes: ''
+    };
+  }
+
+  project.creation.components.push({
+    id: `part-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+    name,
+    value: $('newPartValue').value.trim(),
+    quantity,
+    purpose: $('newPartPurpose').value.trim()
+  });
+
+  project.updated = 'Components updated';
+
+  log(`Component added to ${project.name}`);
+  save();
+
+  $('componentForm').reset();
+  $('newPartQty').value = '1';
+
+  renderCreation();
+  render();
+
+  toast('Component added successfully.');
+});
+
+
+// Remove a component.
+$('creationComponentList').addEventListener('click', e => {
+  const button = e.target.closest('[data-remove-part]');
+  if (!button) return;
+
+  const project = projects.find(p => p.id === currentProject);
+  if (!project || !project.creation) return;
+
+  const partId = button.dataset.removePart;
+
+  project.creation.components =
+    project.creation.components.filter(part => part.id !== partId);
+
+  project.updated = 'Component removed';
+
+  log(`Component removed from ${project.name}`);
+  save();
+
+  renderCreation();
+  render();
+
+  toast('Component removed.');
+});
+
+
+// Save checklist changes automatically.
+$('creationChecklist').addEventListener('change', e => {
+  const checkbox = e.target.closest('[data-creation-check]');
+  if (!checkbox) return;
+
+  const project = projects.find(p => p.id === currentProject);
+  if (!project) return;
+
+  if (!project.creation) {
+    project.creation = {
+      components: [],
+      checklist: {},
+      notes: ''
+    };
+  }
+
+  const key = checkbox.dataset.creationCheck;
+  project.creation.checklist[key] = checkbox.checked;
+
+  project.updated = 'Checklist updated';
+
+  save();
+
+  $('creationSaveStatus').textContent = 'Checklist saved automatically.';
+});
+
+
+// Save design notes.
+$('saveCreationBtn').addEventListener('click', () => {
+  const project = projects.find(p => p.id === currentProject);
+
+  if (!project) {
+    toast('Create a project first.');
+    return;
+  }
+
+  if (!project.creation) {
+    project.creation = {
+      components: [],
+      checklist: {},
+      notes: ''
+    };
+  }
+
+  project.creation.notes = $('creationNotes').value.trim();
+  project.updated = 'Design record saved';
+
+  log(`Design record saved: ${project.name}`);
+  save();
+
+  render();
+  $('creationSaveStatus').textContent = 'Design record saved successfully.';
+
+  toast('Design record saved.');
+});
+
 
 function openModal() {
   $('modal').classList.add('show');
