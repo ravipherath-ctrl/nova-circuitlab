@@ -138,7 +138,7 @@ function normalizeProject(p) {
             schematic: false
           },
           notes: ''
-        }
+          },
     
     designer: p.designer && typeof p.designer === 'object'
       ? {
@@ -1188,6 +1188,10 @@ document.addEventListener('click', e => {
       components: [],
       checklist: {},
       notes: ''
+    },
+    designer: p.designer || {
+      components: [],
+      wires: []
     }
   }));
 
@@ -1251,11 +1255,11 @@ $('projectForm').addEventListener('submit', e => {
         schematic: false
       },
       notes: ''
-    }
-        designer: {
-      components: [],
-      wires: []
-  }
+      },
+      designer: {
+        components: [],
+        wires: []
+      }
   };
 
   project.revisions.push({
