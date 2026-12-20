@@ -879,12 +879,16 @@ function drawDesigner(project) {
           fill="none" stroke="#70d8f2" stroke-width="3"/>
       `;
     } else if (part.type === 'led') {
-      symbol = `
-        <path d="M-35 0 H-13 M-13 -13 L13 0 L-13 13 Z M13 0 H35"
-          fill="none" stroke="#ff7373" stroke-width="3"/>
-        <path d="M0 -20 L13 -31 M7 -31 H13 V-25"
-          fill="none" stroke="#ffaaaa" stroke-width="2"/>
-      `;
+  symbol = `
+    <path d="M-35 0 H-13 M14 0 H35"
+      fill="none" stroke="#ff7373" stroke-width="3"/>
+    <path d="M-13 -15 L14 0 L-13 15 Z"
+      fill="#ff7373" stroke="#ffaaaa" stroke-width="2"/>
+    <path d="M17 -13 L29 -25 M23 -25 H29 V-19"
+      fill="none" stroke="#ffaaaa" stroke-width="2.5"/>
+    <path d="M7 -18 L19 -30 M13 -30 H19 V-24"
+      fill="none" stroke="#ffaaaa" stroke-width="2.5"/>
+  `;
     } else if (part.type === 'battery') {
       symbol = `
         <path d="M-35 0 H-10 M-10 -17 V17 M2 -10 V10
