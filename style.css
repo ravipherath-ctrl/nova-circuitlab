@@ -596,3 +596,124 @@ footer {
     align-items: flex-start;
   }
 }
+
+/* =====================================
+   NOVA CircuitLab - Circuit Designer v1
+===================================== */
+
+.designer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 15px;
+  margin-top: 15px;
+  background: var(--panel, #14243a);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.designer-toolbar b {
+  display: block;
+  font-size: 13px;
+}
+
+.designer-toolbar small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.designer-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.designer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 12px 0;
+}
+
+.designer-canvas-wrap {
+  width: 100%;
+  overflow: auto;
+  background: #0b1422;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+
+#designerCanvas {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+  cursor: crosshair;
+}
+
+.designer-properties {
+  margin-top: 15px;
+  padding: 16px;
+  background: var(--panel, #14243a);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.designer-properties h3 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+
+.designer-properties p {
+  color: var(--muted);
+  font-size: 11px;
+  margin: 0 0 14px;
+}
+
+.designer-property-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+#designerStatus {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .designer-toolbar {
+    align-items: stretch;
+  }
+
+  .designer-palette {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .designer-palette button {
+    width: 100%;
+  }
+
+  .designer-tools button {
+    flex: 1 1 120px;
+  }
+
+  .designer-property-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .designer-properties {
+    padding: 13px;
+  }
+
+  #designerCanvas {
+    min-width: 520px;
+  }
+}
