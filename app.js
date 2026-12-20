@@ -403,6 +403,7 @@ function openModule(key) {
   // Hide all special module areas first.
   $('planningStudio').style.display = 'none';
   $('creationStudio').style.display = 'none';
+  $('circuitDesigner').style.display = 'none';
   $('simLab').style.display = 'none';
   $('modulePlaceholder').style.display = 'block';
 
