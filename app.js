@@ -871,7 +871,6 @@ function drawDesigner(project) {
         stroke-linecap="round"/>
     `;
   }).join('');
-  }).join('');
 
   $('designerParts').innerHTML = parts.map(part => {
     const selected = part.id === designerSelected;
