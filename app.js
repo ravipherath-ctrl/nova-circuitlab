@@ -1,4 +1,6 @@
-const STORE = 'nova-circuitlab-workspace-v01';
+from pathlib import Path
+
+content = r"""const STORE = 'nova-circuitlab-workspace-v01';
 
 const modules = {
   planning: ['Planning Studio', 'Define project goals, input/output requirements, power limits, constraints and safety notes.'],
@@ -13,51 +15,95 @@ const modules = {
 
 const STAGES = ['Planning', 'Designing', 'Assembling', 'Simulation', 'Testing', 'Completed'];
 const STAGE_PROGRESS = {
-  Planning: 15,
-  Designing: 35,
-  Assembling: 50,
-  Simulation: 70,
-  Testing: 85,
-  Completed: 100
+  Planning: 15, Designing: 35, Assembling: 50,
+  Simulation: 70, Testing: 85, Completed: 100
 };
 
 let projects = [
   {
-    id: 'NOVA-001',
-    name: 'Voltage Divider Demo',
-    type: 'Electronics',
+    id: 'NOVA-001', name: 'Voltage Divider Demo', type: 'Electronics',
     stage: 'Simulation',
     description: 'Explore voltage division with a two-resistor circuit.',
-    progress: 70,
-    updated: 'Starter project',
-    created: new Date().toISOString(),
-    revisions: []
+    progress: 70, updated: 'Starter project',
+    created: new Date().toISOString(), revisions: []
   },
   {
-    id: 'NOVA-002',
-    name: 'LED Indicator Circuit',
-    type: 'Electronics',
+    id: 'NOVA-002', name: 'LED Indicator Circuit', type: 'Electronics',
     stage: 'Planning',
     description: 'Plan a simple LED indicator with current-limiting resistor.',
-    progress: 15,
-    updated: 'Starter project',
-    created: new Date().toISOString(),
-    revisions: []
+    progress: 15, updated: 'Starter project',
+    created: new Date().toISOString(), revisions: []
   }
 ];
 
 let activity = [];
 let currentProject = null;
 
-try {
-  const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
-  if (saved && Array.isArray(saved.projects)) {
-    projects = saved.projects.map(p => ({ ...p, revisions: Array.isArray(p.revisions) ? p.revisions : [] }));
-    activity = Array.isArray(saved.activity) ? saved.activity : [];
-  }
-} catch (e) {}
-
 const $ = id => document.getElementById(id);
+
+function normalizeProject(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) {
+    throw new Error('Project record must be an object.');
+  }
+
+  const id = typeof p.id === 'string' ? p.id.trim() : '';
+  const name = typeof p.name === 'string' ? p.name.trim() : '';
+  const stage = STAGES.includes(p.stage) ? p.stage : 'Planning';
+
+  if (!id || !name) throw new Error('Every project needs an ID and name.');
+
+  const progressNumber = Number(p.progress);
+  const progress = Number.isFinite(progressNumber)
+    ? Math.max(0, Math.min(100, progressNumber))
+    : STAGE_PROGRESS[stage];
+
+  const revisions = Array.isArray(p.revisions)
+    ? p.revisions.filter(r => r && typeof r === 'object' && !Array.isArray(r))
+      .map((r, index) => ({
+        ...r,
+        ver: typeof r.ver === 'string' && r.ver.trim() ? r.ver : `v1.${index}`,
+        stage: STAGES.includes(r.stage) ? r.stage : stage,
+        progress: Number.isFinite(Number(r.progress))
+          ? Math.max(0, Math.min(100, Number(r.progress)))
+          : progress,
+        note: typeof r.note === 'string' ? r.note : 'Saved snapshot',
+        when: typeof r.when === 'string' ? r.when : 'Date not recorded',
+        snapshot: r.snapshot && typeof r.snapshot === 'object' && !Array.isArray(r.snapshot)
+          ? r.snapshot
+          : null
+      }))
+    : [];
+
+  return {
+    ...p,
+    id, name, stage, progress,
+    type: typeof p.type === 'string' && p.type.trim() ? p.type : 'Uncategorized',
+    description: typeof p.description === 'string' ? p.description : '',
+    updated: typeof p.updated === 'string' ? p.updated : 'Imported project',
+    created: typeof p.created === 'string' ? p.created : new Date().toISOString(),
+    revisions
+  };
+}
+
+function loadSavedData() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!saved || !Array.isArray(saved.projects)) return;
+
+    const loaded = saved.projects.map(normalizeProject);
+    const ids = loaded.map(p => p.id);
+    if (new Set(ids).size !== ids.length) throw new Error('Duplicate project IDs.');
+
+    projects = loaded;
+    activity = Array.isArray(saved.activity)
+      ? saved.activity.filter(a => a && typeof a.title === 'string')
+        .map(a => ({ title: a.title, when: typeof a.when === 'string' ? a.when : '' }))
+      : [];
+  } catch (error) {
+    console.error('NOVA saved data could not be loaded:', error);
+    toast('Saved data could not be read. Existing browser data was left unchanged.');
+  }
+}
 
 function save() {
   try {
@@ -107,30 +153,42 @@ function projectCard(p) {
         <span>${esc(p.updated || 'Recently created')}</span>
         <button class="open-link" data-open="${esc(p.id)}">Open project →</button>
       </div>
-    </article>
-  `;
+    </article>`;
+}
+
+function bindProjectOpenButtons() {
+  document.querySelectorAll('[data-open]').forEach(b => {
+    b.onclick = () => openProject(b.dataset.open);
+  });
 }
 
 function render() {
   const grid = $('projectGrid');
   const all = $('allProjectGrid');
-  if (grid) grid.innerHTML = projects.slice(0, 3).map(projectCard).join('') || '<div class="empty">No projects yet. Create your first engineering project.</div>';
-  if (all) all.innerHTML = projects.map(projectCard).join('') || '<div class="empty">No projects found. Create your first project.</div>';
+  if (grid) grid.innerHTML = projects.slice(0, 3).map(projectCard).join('') ||
+    '<div class="empty">No projects yet. Create your first engineering project.</div>';
+  if (all) all.innerHTML = projects.map(projectCard).join('') ||
+    '<div class="empty">No projects found. Create your first project.</div>';
 
-  const totalRevs = projects.reduce((sum, p) => sum + ((p.revisions || []).length), 0);
+  const totalRevs = projects.reduce((sum, p) => sum + p.revisions.length, 0);
   $('totalStat').textContent = String(projects.length).padStart(2, '0');
-  $('progressStat').textContent = String(projects.filter(p => p.stage !== 'Completed').length).padStart(2, '0');
-  $('doneStat').textContent = String(projects.filter(p => p.stage === 'Completed').length).padStart(2, '0');
+
+  // "In progress" means all projects that have not reached Completed.
+  $('progressStat').textContent = String(
+    projects.filter(p => p.stage !== 'Completed').length
+  ).padStart(2, '0');
+
+  $('doneStat').textContent = String(
+    projects.filter(p => p.stage === 'Completed').length
+  ).padStart(2, '0');
   $('revStat').textContent = String(totalRevs).padStart(2, '0');
   $('projectCount').textContent = `${projects.length} project${projects.length === 1 ? '' : 's'}`;
 
-  $('activityList').innerHTML = (activity.slice(0, 5).map(a => `
+  $('activityList').innerHTML = activity.slice(0, 5).map(a => `
     <div class="activity-row"><i class="dot"></i><div><b>${esc(a.title)}</b><small>${esc(a.when)}</small></div></div>
-  `).join('')) || '<div class="activity-row"><i class="dot"></i><div><b>Workspace initialized</b><small>NOVA CircuitLab v0.1 is ready for project work.</small></div></div>';
+  `).join('') || '<div class="activity-row"><i class="dot"></i><div><b>Workspace initialized</b><small>NOVA CircuitLab v0.1 is ready for project work.</small></div></div>';
 
-  document.querySelectorAll('[data-open]').forEach(b => {
-    b.onclick = () => openProject(b.dataset.open);
-  });
+  bindProjectOpenButtons();
 }
 
 function log(title) {
@@ -143,7 +201,13 @@ function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   const el = $('view-' + name);
   if (el) el.classList.add('active');
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+
+  // Keep navigation highlighting consistent for detail/module screens.
+  const navView = name === 'detail' ? 'projects'
+    : name === 'module' ? (currentModuleKey || '') : name;
+  document.querySelectorAll('#nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === navView);
+  });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -162,7 +226,7 @@ function renderDetail(p) {
     btn.onclick = () => {
       const s = btn.dataset.setStage;
       p.stage = s;
-      p.progress = STAGE_PROGRESS[s] ?? p.progress;
+      p.progress = STAGE_PROGRESS[s];
       p.updated = 'Updated just now';
       log(`Stage changed to ${s}: ${p.name}`);
       save();
@@ -174,27 +238,33 @@ function renderDetail(p) {
 
   const revs = p.revisions || [];
   $('revCount').textContent = `${revs.length} revision${revs.length === 1 ? '' : 's'}`;
-  $('revList').innerHTML = revs.length
-    ? revs.map((r, i) => `
-      <div class="rev-row">
-        <div>
-          <b>${esc(r.ver)} · <span class="pill ${stageClass(r.stage)}">${esc(r.stage)}</span></b>
-          <small>${esc(r.note || 'Saved snapshot')} — ${esc(r.when)}</small>
-        </div>
-        <div class="rev-actions">
-          <span style="font-size:11px;color:var(--muted)">${Number(r.progress) || 0}%</span>
-          <button type="button" class="btn sm" data-restore="${i}">Restore</button>
-        </div>
+  $('revList').innerHTML = revs.length ? revs.map((r, i) => `
+    <div class="rev-row">
+      <div>
+        <b>${esc(r.ver)} · <span class="pill ${stageClass(r.stage)}">${esc(r.stage)}</span></b>
+        <small>${esc(r.note || 'Saved snapshot')} — ${esc(r.when)}</small>
       </div>
-    `).join('')
-    : '<div class="empty" style="padding:18px">No revisions saved yet.</div>';
+      <div class="rev-actions">
+        <span style="font-size:11px;color:var(--muted)">${Number(r.progress) || 0}%</span>
+        <button type="button" class="btn sm" data-restore="${i}">Restore</button>
+      </div>
+    </div>`).join('') : '<div class="empty" style="padding:18px">No revisions saved yet.</div>';
 
   document.querySelectorAll('[data-restore]').forEach(btn => {
     btn.onclick = () => {
       const r = p.revisions[Number(btn.dataset.restore)];
       if (!r) return;
-      p.stage = r.stage;
-      p.progress = r.progress;
+
+      // Restore the full project snapshot when available.
+      if (r.snapshot) {
+        const restored = normalizeProject({ ...r.snapshot, revisions: p.revisions });
+        Object.assign(p, restored);
+      } else {
+        // Compatibility with revisions saved by the earlier v0.1 app.
+        p.stage = STAGES.includes(r.stage) ? r.stage : p.stage;
+        p.progress = Math.max(0, Math.min(100, Number(r.progress) || 0));
+      }
+
       p.updated = `Restored ${r.ver}`;
       log(`Restored ${r.ver} of ${p.name}`);
       save();
@@ -209,7 +279,8 @@ function renderDetail(p) {
   `).join('');
 
   document.querySelectorAll('[data-detail-go]').forEach(b => {
-    b.onclick = () => b.dataset.detailGo === 'projects' ? showView('projects') : openModule(b.dataset.detailGo);
+    b.onclick = () => b.dataset.detailGo === 'projects'
+      ? showView('projects') : openModule(b.dataset.detailGo);
   });
 }
 
@@ -221,13 +292,16 @@ function openProject(id) {
   showView('detail');
 }
 
+let currentModuleKey = null;
+
 function openModule(key) {
   const m = modules[key];
   if (!m) return;
+  currentModuleKey = key;
   const proj = projects.find(p => p.id === currentProject);
   $('moduleTitle').textContent = m[0];
   $('moduleHeading').textContent = proj ? `${m[0]} · ${proj.name}` : m[0];
-  $('moduleSub').textContent = currentProject ? `Project ${currentProject}` : 'General workspace';
+  $('moduleSub').textContent = proj ? `Project ${currentProject}` : 'General workspace';
   $('moduleDescription').textContent = m[1];
   if (window.NovaSim) window.NovaSim.mount(key === 'simulation');
   showView('module');
@@ -248,14 +322,19 @@ document.addEventListener('click', e => {
   if (!btn || !currentProject) return;
   const p = projects.find(x => x.id === currentProject);
   if (!p) return;
+
   p.revisions = p.revisions || [];
   const nextVer = `v1.${p.revisions.length}`;
+  const snapshot = JSON.parse(JSON.stringify({
+    id: p.id, name: p.name, type: p.type, stage: p.stage,
+    description: p.description, progress: p.progress,
+    updated: p.updated, created: p.created
+  }));
+
   p.revisions.unshift({
-    ver: nextVer,
-    stage: p.stage,
-    progress: p.progress,
+    ver: nextVer, stage: p.stage, progress: p.progress,
     note: `Snapshot at ${p.stage} stage`,
-    when: new Date().toLocaleString()
+    when: new Date().toLocaleString(), snapshot
   });
   p.updated = `Saved ${nextVer}`;
   log(`Saved revision ${nextVer}: ${p.name}`);
@@ -278,25 +357,29 @@ $('projectForm').addEventListener('submit', e => {
   if (!name) return;
   const stage = $('pStage').value;
   const progress = STAGE_PROGRESS[stage] ?? 0;
-  const nextNum = Math.max(0, ...projects.map(p => Number((p.id.match(/\d+/) || [])[0]) || 0)) + 1;
+  const nextNum = Math.max(0, ...projects.map(p =>
+    Number((p.id.match(/\d+/) || [])[0]) || 0
+  )) + 1;
   const id = 'NOVA-' + String(nextNum).padStart(3, '0');
-  projects.unshift({
-    id,
-    name,
-    type: $('pType').value,
-    stage,
-    description: $('pDesc').value.trim(),
-    progress,
-    updated: 'Just created',
-    created: new Date().toISOString(),
-    revisions: [{
-      ver: 'v1.0',
-      stage,
-      progress,
-      note: 'Initial snapshot',
-      when: new Date().toLocaleString()
-    }]
+
+  const project = {
+    id, name, type: $('pType').value, stage,
+    description: $('pDesc').value.trim(), progress,
+    updated: 'Just created', created: new Date().toISOString(),
+    revisions: []
+  };
+  project.revisions.push({
+    ver: 'v1.0', stage, progress, note: 'Initial snapshot',
+    when: new Date().toLocaleString(),
+    snapshot: JSON.parse(JSON.stringify({
+      id: project.id, name: project.name, type: project.type,
+      stage: project.stage, description: project.description,
+      progress: project.progress, updated: project.updated,
+      created: project.created
+    }))
   });
+
+  projects.unshift(project);
   log(`Created project: ${name}`);
   save();
   render();
@@ -313,11 +396,13 @@ $('nav').addEventListener('click', e => {
 });
 
 document.querySelectorAll('[data-go]').forEach(b => {
-  b.addEventListener('click', () => b.dataset.go === 'projects' ? showView('projects') : openModule(b.dataset.go));
+  b.addEventListener('click', () => b.dataset.go === 'projects'
+    ? showView('projects') : openModule(b.dataset.go));
 });
 
 $('backProjects').onclick = () => showView('projects');
-$('backModule').onclick = () => currentProject ? openProject(currentProject) : showView('dashboard');
+$('backModule').onclick = () => currentProject
+  ? openProject(currentProject) : showView('dashboard');
 
 $('searchProjects').addEventListener('input', filterProjects);
 $('filterStage').addEventListener('change', filterProjects);
@@ -329,38 +414,66 @@ function filterProjects() {
     (p.name + ' ' + p.id + ' ' + p.type + ' ' + p.description).toLowerCase().includes(q) &&
     (!s || p.stage === s)
   );
-  $('allProjectGrid').innerHTML = list.map(projectCard).join('') || '<div class="empty">No matching projects.</div>';
-  document.querySelectorAll('[data-open]').forEach(b => {
-    b.onclick = () => openProject(b.dataset.open);
-  });
+  $('allProjectGrid').innerHTML = list.map(projectCard).join('') ||
+    '<div class="empty">No matching projects.</div>';
+  bindProjectOpenButtons();
 }
 
 $('exportBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify({ app: 'NOVA CircuitLab', version: '0.1', projects, activity }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({
+    app: 'NOVA CircuitLab', version: '0.2', projects, activity
+  }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = 'nova-circuitlab-projects.json';
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast('Project data exported.');
 };
 
 $('importBtn').onclick = () => $('importFile').click();
 $('importFile').onchange = async e => {
-  const f = e.target.files[0];
-  if (!f) return;
+  const file = e.target.files[0];
+  if (!file) return;
+
   try {
-    const data = JSON.parse(await f.text());
-    if (!Array.isArray(data.projects)) throw Error();
-    projects = data.projects.map(p => ({ ...p, revisions: Array.isArray(p.revisions) ? p.revisions : [] }));
-    activity = Array.isArray(data.activity) ? data.activity : [];
+    const data = JSON.parse(await file.text());
+    if (!data || typeof data !== 'object' || !Array.isArray(data.projects)) {
+      throw new Error('Invalid project file structure.');
+    }
+
+    const importedProjects = data.projects.map(normalizeProject);
+    const ids = importedProjects.map(p => p.id);
+    if (new Set(ids).size !== ids.length) {
+      throw new Error('Duplicate project IDs found.');
+    }
+
+    const importedActivity = Array.isArray(data.activity)
+      ? data.activity.filter(a => a && typeof a.title === 'string')
+        .map(a => ({ title: a.title, when: typeof a.when === 'string' ? a.when : '' }))
+      : [];
+
+    // Only replace existing data after every project has passed validation.
+    projects = importedProjects;
+    activity = importedActivity.slice(0, 100);
+    currentProject = null;
     save();
     render();
+    showView('dashboard');
     toast('Project data imported.');
   } catch (err) {
-    toast('Invalid NOVA project JSON file.');
+    console.error('NOVA import failed:', err);
+    toast('Import failed: invalid or damaged project data.');
   }
+
   e.target.value = '';
 };
 
+loadSavedData();
 render();
+"""
+
+path = Path("/mnt/data/app.js")
+path.write_text(content, encoding="utf-8")
+print(f"Created {path.name} ({path.stat().st_size:,} bytes).")
