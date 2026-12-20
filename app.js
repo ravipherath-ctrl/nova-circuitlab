@@ -960,6 +960,67 @@ function buildDesignerElectricalNodes(project) {
   };
 }
 
+function renderDesignerNodeInspector(project) {
+  let panel = $('designerNodeInspector');
+
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'designerNodeInspector';
+    panel.style.cssText =
+      'margin-top:15px;padding:16px;background:#14243a;border:1px solid #344a66;border-radius:12px';
+
+    $('designerCanvas').parentElement.insertAdjacentElement(
+      'afterend',
+      panel
+    );
+  }
+
+  const result = buildDesignerElectricalNodes(project);
+  const parts = project.designer.components;
+
+  panel.innerHTML = `
+    <h3 style="margin:0 0 6px;font-size:14px">
+      Electrical Node Inspector
+    </h3>
+    <p style="font-size:11px;color:#9fb3cc">
+      ${result.nodes.length} electrical nodes detected
+    </p>
+    <div id="designerNodeList"></div>
+  `;
+
+  const list = panel.querySelector('#designerNodeList');
+
+  if (!result.nodes.length) {
+    list.textContent = 'No electrical nodes available.';
+    return;
+  }
+
+  list.innerHTML = result.nodes.map(node => {
+    const pins = node.pins.map(pin => {
+      const part = parts.find(
+        p => p.id === pin.componentId
+      );
+
+      if (!part) return '';
+
+      return `
+        <span style="display:inline-block;margin:3px;padding:5px 8px;
+          background:#203650;border-radius:6px;font-size:11px">
+          ${esc(part.name)} · ${esc(pin.label)}
+        </span>
+      `;
+    }).join('');
+
+    return `
+      <div style="margin-bottom:10px;padding:10px;
+        background:#0b1422;border:1px solid #344a66;border-radius:8px">
+        <b style="color:#70d8f2">${esc(node.id)}</b>
+        <div>${pins}</div>
+      </div>
+    `;
+  }).join('');
+}
+
 function renderDesigner() {
   const select = $('designerProjectSelect');
 
