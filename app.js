@@ -78,10 +78,32 @@ function normalizeProject(p) {
     type: typeof p.type === 'string' && p.type.trim() ? p.type : 'Uncategorized',
     description: typeof p.description === 'string' ? p.description : '',
     updated: typeof p.updated === 'string' ? p.updated : 'Imported project',
+    
     created: typeof p.created === 'string' ? p.created : new Date().toISOString(),
-    revisions
+    revisions,
+
+    planning: p.planning && typeof p.planning === 'object' && !Array.isArray(p.planning)
+      ? {
+          goals: typeof p.planning.goals === 'string' ? p.planning.goals : '',
+          requirements: typeof p.planning.requirements === 'string' ? p.planning.requirements : '',
+          inputs: typeof p.planning.inputs === 'string' ? p.planning.inputs : '',
+          outputs: typeof p.planning.outputs === 'string' ? p.planning.outputs : '',
+          power: typeof p.planning.power === 'string' ? p.planning.power : '',
+          constraints: typeof p.planning.constraints === 'string' ? p.planning.constraints : '',
+          safety: typeof p.planning.safety === 'string' ? p.planning.safety : ''
+        }
+      : {
+          goals: '',
+          requirements: '',
+          inputs: '',
+          outputs: '',
+          power: '',
+          constraints: '',
+          safety: ''
+        }
   };
 }
+
 
 function loadSavedData() {
   try {
