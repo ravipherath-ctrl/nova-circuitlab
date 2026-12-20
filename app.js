@@ -442,11 +442,27 @@ document.addEventListener('click', e => {
 
   p.revisions = p.revisions || [];
   const nextVer = `v1.${p.revisions.length}`;
+
   const snapshot = JSON.parse(JSON.stringify({
-    id: p.id, name: p.name, type: p.type, stage: p.stage,
-    description: p.description, progress: p.progress,
-    updated: p.updated, created: p.created
+    id: p.id,
+    name: p.name,
+    type: p.type,
+    stage: p.stage,
+    description: p.description,
+    progress: p.progress,
+    updated: p.updated,
+    created: p.created,
+    planning: p.planning || {
+      goals: '',
+      requirements: '',
+      inputs: '',
+      outputs: '',
+      power: '',
+      constraints: '',
+      safety: ''
+    }
   }));
+
 
   p.revisions.unshift({
     ver: nextVer, stage: p.stage, progress: p.progress,
