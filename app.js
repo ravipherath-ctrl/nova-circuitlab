@@ -99,10 +99,49 @@ function normalizeProject(p) {
           outputs: '',
           power: '',
           constraints: '',
+ 
           safety: ''
+        },
+
+    creation: p.creation && typeof p.creation === 'object' && !Array.isArray(p.creation)
+      ? {
+          components: Array.isArray(p.creation.components)
+            ? p.creation.components
+                .filter(part => part && typeof part === 'object')
+                .map((part, index) => ({
+                  id: typeof part.id === 'string' ? part.id : `part-${index + 1}`,
+                  name: typeof part.name === 'string' ? part.name : '',
+                  value: typeof part.value === 'string' ? part.value : '',
+                  quantity: Math.max(1, Math.min(999, Number(part.quantity) || 1)),
+                  purpose: typeof part.purpose === 'string' ? part.purpose : ''
+                }))
+                .filter(part => part.name.trim())
+            : [],
+          checklist: {
+            goals: Boolean(p.creation.checklist?.goals),
+            requirements: Boolean(p.creation.checklist?.requirements),
+            components: Boolean(p.creation.checklist?.components),
+            ratings: Boolean(p.creation.checklist?.ratings),
+            safety: Boolean(p.creation.checklist?.safety),
+            schematic: Boolean(p.creation.checklist?.schematic)
+          },
+          notes: typeof p.creation.notes === 'string' ? p.creation.notes : ''
+        }
+      : {
+          components: [],
+          checklist: {
+            goals: false,
+            requirements: false,
+            components: false,
+            ratings: false,
+            safety: false,
+            schematic: false
+          },
+          notes: ''
         }
   };
 }
+
 
 
 function loadSavedData() {
