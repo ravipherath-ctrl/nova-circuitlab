@@ -1551,8 +1551,6 @@ if (duplicate) {
 
     drawDesigner(project);
 
-    $('designerStatus').textContent =
-      'Terminal connection added. Save your circuit.';
 
     return;
   }
