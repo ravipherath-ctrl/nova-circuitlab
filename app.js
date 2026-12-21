@@ -1231,8 +1231,6 @@ components.forEach(part => {
       checkedWires.add(wireKey);
     }
   });
-
-  const errorCount = issues.filter(
     
 // Circuit Validation v6 - Advanced Connection Intelligence
 
@@ -1288,7 +1286,7 @@ batteries.forEach(battery => {
     });
   }
 });
-
+const errorCount = issues.filter(
     item => item.type === 'error'
   ).length;
 
