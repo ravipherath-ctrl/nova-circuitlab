@@ -1082,7 +1082,49 @@ function renderDesignerNodeInspector(project) {
       message: 'No ground component found.'
     });
   }
+  // LED polarity validation (direct battery-node check)
+  const electrical = buildDesignerElectricalNodes(project);
+  const pinNodes = electrical.pinToNode;
 
+  const batteries = components.filter(
+    part => part.type === 'battery'
+  );
+
+  const leds = components.filter(
+    part => part.type === 'led'
+  );
+
+  leds.forEach(led => {
+    const anodeNode = pinNodes[`${led.id}::left`];
+    const cathodeNode = pinNodes[`${led.id}::right`];
+
+    if (
+      anodeNode &&
+      cathodeNode &&
+      anodeNode === cathodeNode
+    ) {
+      issues.push({
+        type: 'warning',
+        message: `${led.name} has both terminals connected to the same electrical node.`
+      });
+      return;
+    }
+
+    batteries.forEach(battery => {
+      const positiveNode = pinNodes[`${battery.id}::left`];
+      const negativeNode = pinNodes[`${battery.id}::right`];
+
+      if (
+        (anodeNode && anodeNode === negativeNode) ||
+        (cathodeNode && cathodeNode === positiveNode)
+      ) {
+        issues.push({
+          type: 'warning',
+          message: `${led.name} may be connected with reversed polarity. Check Anode (+) and Cathode (-).`
+        });
+      }
+    });
+  });
   const errorCount = issues.filter(
     item => item.type === 'error'
   ).length;
