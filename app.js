@@ -1233,6 +1233,62 @@ components.forEach(part => {
   });
 
   const errorCount = issues.filter(
+    
+// Circuit Validation v6 - Advanced Connection Intelligence
+
+// 1. Component Self-Loop Detection
+wires.forEach(wire => {
+  const fromPin = wire.fromPin || 'center';
+  const toPin = wire.toPin || 'center';
+
+  if (
+    wire.from === wire.to &&
+    fromPin !== toPin
+  ) {
+    const part = components.find(
+      item => item.id === wire.from
+    );
+
+    if (part) {
+      issues.push({
+        type: 'warning',
+        message: `${part.name} has a direct self-loop between its own terminals.`
+      });
+    }
+  }
+});
+
+// 2. Power-to-Ground Detection
+const groundComponents = components.filter(
+  part => part.type === 'ground'
+);
+
+const groundNodes = new Set();
+
+groundComponents.forEach(ground => {
+  const leftNode = pinNodes[`${ground.id}::left`];
+  const rightNode = pinNodes[`${ground.id}::right`];
+
+  if (leftNode) groundNodes.add(leftNode);
+  if (rightNode) groundNodes.add(rightNode);
+});
+
+batteries.forEach(battery => {
+  const positiveNode = pinNodes[`${battery.id}::left`];
+  const negativeNode = pinNodes[`${battery.id}::right`];
+
+  if (
+    positiveNode &&
+    groundNodes.has(positiveNode) &&
+    positiveNode !== negativeNode
+  ) {
+    issues.push({
+      type: 'error',
+      message: `${battery.name} positive terminal is connected to Ground. Check for a power-to-ground short circuit.`
+    });
+  }
+});
+
     item => item.type === 'error'
   ).length;
 
