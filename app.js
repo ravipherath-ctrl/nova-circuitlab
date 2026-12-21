@@ -1282,7 +1282,8 @@ function drawDesigner(project) {
       </g>
     `;
   }).join('');
-  renderDesignerNodeInspector(project);
+ renderDesignerNodeInspector(project);
+renderDesignerValidation(project);
 }
 
 function nextDesignerReference(project, type) {
