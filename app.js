@@ -1021,7 +1021,9 @@ function renderDesignerNodeInspector(project) {
   }).join('');
 }
 
-function renderDesignerValidation(project) {
+
+function renderDesigner() {
+  function renderDesignerValidation(project) {
   let panel = $('designerValidation');
 
   if (!panel) {
@@ -1125,9 +1127,7 @@ function renderDesignerValidation(project) {
         : '<p style="color:#8fd6a9;font-size:12px">No basic validation issues detected.</p>'
     }
   `;
-}
-
-function renderDesigner() {
+  }
   const select = $('designerProjectSelect');
 
   if (!projects.some(p => p.id === currentProject)) {
