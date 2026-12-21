@@ -1140,6 +1140,75 @@ function renderDesignerNodeInspector(project) {
       }
     });
   });
+    
+  // Circuit Validation v4 - Connection Intelligence
+
+  const knownComponents = new Map(
+    components.map(part => [part.id, part])
+  );
+
+  const checkedWires = new Set();
+
+  wires.forEach(wire => {
+    const fromPart = knownComponents.get(wire.from);
+    const toPart = knownComponents.get(wire.to);
+
+    // Invalid component references
+    if (!fromPart || !toPart) {
+      issues.push({
+        type: 'error',
+        message: 'Wire has an invalid or missing component connection.'
+      });
+      return;
+    }
+
+    const fromPin = wire.fromPin || 'center';
+    const toPin = wire.toPin || 'center';
+
+    const fromValid = fromPin === 'center' ||
+      getDesignerPinDefinitions(fromPart).some(
+        pin => pin.id === fromPin
+      );
+
+    const toValid = toPin === 'center' ||
+      getDesignerPinDefinitions(toPart).some(
+        pin => pin.id === toPin
+      );
+
+    // Invalid terminal references
+    if (!fromValid || !toValid) {
+      issues.push({
+        type: 'error',
+        message: 'Wire has an invalid component terminal connection.'
+      });
+      return;
+    }
+
+    const start = `${wire.from}::${fromPin}`;
+    const end = `${wire.to}::${toPin}`;
+
+    // Self connection
+    if (start === end) {
+      issues.push({
+        type: 'error',
+        message: 'Invalid self-connection detected on a component terminal.'
+      });
+      return;
+    }
+
+    // Duplicate wire detection (including reversed direction)
+    const wireKey = [start, end].sort().join('|');
+
+    if (checkedWires.has(wireKey)) {
+      issues.push({
+        type: 'warning',
+        message: 'Duplicate wire connection detected.'
+      });
+    } else {
+      checkedWires.add(wireKey);
+    }
+  });
+
   const errorCount = issues.filter(
     item => item.type === 'error'
   ).length;
