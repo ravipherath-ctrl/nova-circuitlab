@@ -1513,21 +1513,35 @@ $('designerCanvas').addEventListener('click', e => {
     }
 
     const duplicate = project.designer.wires.some(w =>
-      w.from === designerFirstConnection.id &&
-      w.fromPin === designerFirstConnection.pin &&
-      w.to === connection.id &&
-      w.toPin === connection.pin
-    );
+  (
+    w.from === designerFirstConnection.id &&
+    w.fromPin === designerFirstConnection.pin &&
+    w.to === connection.id &&
+    w.toPin === connection.pin
+  ) ||
+  (
+    w.from === connection.id &&
+    w.fromPin === connection.pin &&
+    w.to === designerFirstConnection.id &&
+    w.toPin === designerFirstConnection.pin
+  )
+);
 
-    if (!duplicate) {
-      project.designer.wires.push({
-        id: `wire-${Date.now()}`,
-        from: designerFirstConnection.id,
-        fromPin: designerFirstConnection.pin,
-        to: connection.id,
-        toPin: connection.pin
-      });
-    }
+if (duplicate) {
+  $('designerStatus').textContent =
+    'This wire connection already exists.';
+} else {
+  project.designer.wires.push({
+    id: `wire-${Date.now()}`,
+    from: designerFirstConnection.id,
+    fromPin: designerFirstConnection.pin,
+    to: connection.id,
+    toPin: connection.pin
+  });
+
+  $('designerStatus').textContent =
+    'Terminal connection added. Save your circuit.';
+}
 
     designerFirstConnection = null;
     designerConnectMode = false;
