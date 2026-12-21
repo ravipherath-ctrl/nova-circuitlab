@@ -1021,6 +1021,112 @@ function renderDesignerNodeInspector(project) {
   }).join('');
 }
 
+function renderDesignerValidation(project) {
+  let panel = $('designerValidation');
+
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'designerValidation';
+    panel.style.cssText =
+      'margin-top:15px;padding:16px;background:#14243a;border:1px solid #344a66;border-radius:12px';
+
+    const nodePanel = $('designerNodeInspector');
+    nodePanel.insertAdjacentElement('afterend', panel);
+  }
+
+  const components = project.designer.components;
+  const wires = project.designer.wires;
+
+  const connectedPins = new Set();
+
+  wires.forEach(wire => {
+    connectedPins.add(`${wire.from}::${wire.fromPin || 'center'}`);
+    connectedPins.add(`${wire.to}::${wire.toPin || 'center'}`);
+  });
+
+  const issues = [];
+
+  components.forEach(part => {
+    const pins = getDesignerPinDefinitions(part);
+    const connectedCount = pins.filter(pin =>
+      connectedPins.has(`${part.id}::${pin.id}`)
+    ).length;
+
+    if (connectedCount === 0) {
+      issues.push({
+        type: 'warning',
+        message: `${part.name} has no wire connections.`
+      });
+    } else {
+      pins.forEach(pin => {
+        if (!connectedPins.has(`${part.id}::${pin.id}`)) {
+          issues.push({
+            type: 'warning',
+            message: `${part.name} · ${pin.label} is unconnected.`
+          });
+        }
+      });
+    }
+  });
+
+  if (!components.some(p => p.type === 'battery')) {
+    issues.push({
+      type: 'error',
+      message: 'No battery or power source found.'
+    });
+  }
+
+  if (!components.some(p => p.type === 'ground')) {
+    issues.push({
+      type: 'warning',
+      message: 'No ground component found.'
+    });
+  }
+
+  const errorCount = issues.filter(
+    item => item.type === 'error'
+  ).length;
+
+  const warningCount = issues.filter(
+    item => item.type === 'warning'
+  ).length;
+
+  panel.innerHTML = `
+    <h3 style="margin:0 0 8px;font-size:14px">
+      Circuit Validation
+    </h3>
+
+    <div style="font-size:12px;margin-bottom:12px">
+      <span style="color:${errorCount ? '#ff7373' : '#8fd6a9'}">
+        ${errorCount} errors
+      </span>
+      ·
+      <span style="color:#f3c66a">
+        ${warningCount} warnings
+      </span>
+    </div>
+
+    ${
+      issues.length
+        ? issues.map(issue => `
+            <div style="padding:9px;margin-bottom:6px;
+              background:#0b1422;border-radius:7px;
+              border-left:3px solid ${
+                issue.type === 'error' ? '#ff7373' : '#f3c66a'
+              }">
+              <span style="font-size:12px">
+                ${issue.type === 'error' ? 'ERROR' : 'WARNING'}
+              </span>
+              <div style="font-size:12px;margin-top:4px">
+                ${esc(issue.message)}
+              </div>
+            </div>
+          `).join('')
+        : '<p style="color:#8fd6a9;font-size:12px">No basic validation issues detected.</p>'
+    }
+  `;
+}
+
 function renderDesigner() {
   const select = $('designerProjectSelect');
 
