@@ -1140,7 +1140,30 @@ function renderDesignerNodeInspector(project) {
       }
     });
   });
-    
+    // Circuit Validation v5 - Component Short Detection
+
+components.forEach(part => {
+  if (
+    part.type !== 'resistor' &&
+    part.type !== 'capacitor'
+  ) {
+    return;
+  }
+
+  const leftNode = pinNodes[`${part.id}::left`];
+  const rightNode = pinNodes[`${part.id}::right`];
+
+  if (
+    leftNode &&
+    rightNode &&
+    leftNode === rightNode
+  ) {
+    issues.push({
+      type: 'warning',
+      message: `${part.name} has a short circuit. Both terminals are connected to the same electrical node.`
+    });
+  }
+});
   // Circuit Validation v4 - Connection Intelligence
 
   const knownComponents = new Map(
