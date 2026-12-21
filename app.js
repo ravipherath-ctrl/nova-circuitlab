@@ -1021,8 +1021,6 @@ function renderDesignerNodeInspector(project) {
   }).join('');
 }
 
-
-function renderDesigner() {
   function renderDesignerValidation(project) {
   let panel = $('designerValidation');
 
@@ -1128,6 +1126,8 @@ function renderDesigner() {
     }
   `;
   }
+function renderDesigner() {
+
   const select = $('designerProjectSelect');
 
   if (!projects.some(p => p.id === currentProject)) {
