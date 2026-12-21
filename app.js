@@ -1089,7 +1089,22 @@ function renderDesignerNodeInspector(project) {
   const batteries = components.filter(
     part => part.type === 'battery'
   );
+  // Battery short-circuit detection
+  batteries.forEach(battery => {
+    const positiveNode = pinNodes[`${battery.id}::left`];
+    const negativeNode = pinNodes[`${battery.id}::right`];
 
+    if (
+      positiveNode &&
+      negativeNode &&
+      positiveNode === negativeNode
+    ) {
+      issues.push({
+        type: 'error',
+        message: `${battery.name} has a short circuit! Positive (+) and Negative (-) are connected to the same electrical node.`
+      });
+    }
+  });
   const leds = components.filter(
     part => part.type === 'led'
   );
