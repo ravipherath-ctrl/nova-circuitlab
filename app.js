@@ -767,7 +767,42 @@ let designerTool = null;
 let designerConnectMode = false;
 let designerFirstConnection = null;
 let designerSelected = null;
+const ELECTRICAL_DEFAULTS = {
+  resistor: {
+    primaryLabel: 'Resistance (Ω)',
+    secondaryLabel: 'Tolerance (%)',
+    primary: 10000,
+    secondary: 5
+  },
+  capacitor: {
+    primaryLabel: 'Capacitance (F)',
+    secondaryLabel: 'Voltage Rating (V)',
+    primary: 0.0001,
+    secondary: 16
+  },
+  led: {
+    primaryLabel: 'Forward Voltage (V)',
+    secondaryLabel: 'Maximum Current (A)',
+    primary: 2,
+    secondary: 0.02
+  },
+  battery: {
+    primaryLabel: 'Voltage (V)',
+    secondaryLabel: '',
+    primary: 5,
+    secondary: 0
+  },
+  ground: {
+    primaryLabel: 'Reference Voltage (V)',
+    secondaryLabel: '',
+    primary: 0,
+    secondary: 0
+  }
+};
 
+function getElectricalDefaults(type) {
+  return ELECTRICAL_DEFAULTS[type] || ELECTRICAL_DEFAULTS.resistor;
+}
 const DESIGNER_TYPES = {
   resistor: { label: 'Resistor', prefix: 'R', value: '10 kΩ' },
   capacitor: { label: 'Capacitor', prefix: 'C', value: '100 µF' },
