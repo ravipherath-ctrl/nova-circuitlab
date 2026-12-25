@@ -294,16 +294,27 @@
   <div class="designer-properties">
     <h3>Component Properties</h3>
     <p id="designerSelectionInfo">Select a component to edit its properties.</p>
-    <div class="designer-property-grid">
-      <div class="field">
-        <label for="designerPartName">Reference / Name</label>
-        <input id="designerPartName" maxlength="30" placeholder="e.g. R1">
-      </div>
-      <div class="field">
-        <label for="designerPartValue">Value</label>
-        <input id="designerPartValue" maxlength="40" placeholder="e.g. 10 kΩ">
-      </div>
-    </div>
+<div class="designer-property-grid">
+  <div class="field">
+    <label for="designerPartName">Reference / Name</label>
+    <input id="designerPartName" maxlength="30" placeholder="e.g. R1">
+  </div>
+
+  <div class="field">
+    <label for="designerPartValue">Display Value</label>
+    <input id="designerPartValue" maxlength="40" placeholder="e.g. 10 kΩ">
+  </div>
+
+  <div class="field">
+    <label for="designerElectricalPrimary">Electrical Property 1</label>
+    <input id="designerElectricalPrimary" type="number" step="any">
+  </div>
+
+  <div class="field">
+    <label for="designerElectricalSecondary">Electrical Property 2</label>
+    <input id="designerElectricalSecondary" type="number" step="any">
+  </div>
+</div>
     <button type="button" class="btn primary" id="designerApplyBtn">
       Apply Properties
     </button>
