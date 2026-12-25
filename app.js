@@ -148,9 +148,14 @@ function normalizeProject(p) {
                 .map((part, index) => ({
                   id: String(part.id || `D${index + 1}`),
                   type: String(part.type || 'resistor'),
-                  name: String(part.name || `R${index + 1}`),
-                  value: String(part.value || ''),
-                  x: Math.max(20, Math.min(880, Number(part.x) || 100)),
+                  name: String(part.name || `R${index + 1}`),value: String(part.value || ''),
+electricalPrimary: Number.isFinite(Number(part.electricalPrimary))
+  ? Number(part.electricalPrimary)
+  : getElectricalDefaults(part.type || 'resistor').primary,
+electricalSecondary: Number.isFinite(Number(part.electricalSecondary))
+  ? Number(part.electricalSecondary)
+  : getElectricalDefaults(part.type || 'resistor').secondary,
+x: Math.max(20, Math.min(880, Number(part.x) || 100)),
                   y: Math.max(20, Math.min(500, Number(part.y) || 100))
                 }))
             : [],
