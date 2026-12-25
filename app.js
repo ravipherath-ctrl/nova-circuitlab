@@ -1573,8 +1573,28 @@ const part = {
 function selectDesignerPart(part) {
   designerSelected = part.id;
 
+  const electrical = getElectricalDefaults(part.type);
+
   $('designerPartName').value = part.name;
   $('designerPartValue').value = part.value;
+
+  $('designerElectricalPrimary').value =
+    part.electricalPrimary ?? electrical.primary;
+
+  $('designerElectricalSecondary').value =
+    part.electricalSecondary ?? electrical.secondary;
+
+  $('designerElectricalPrimary').previousElementSibling.textContent =
+    electrical.primaryLabel;
+
+  const secondaryField =
+    $('designerElectricalSecondary').parentElement;
+
+  secondaryField.style.display =
+    electrical.secondaryLabel ? '' : 'none';
+
+  $('designerElectricalSecondary').previousElementSibling.textContent =
+    electrical.secondaryLabel;
 
   $('designerSelectionInfo').textContent =
     `${DESIGNER_TYPES[part.type].label} selected`;
