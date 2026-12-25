@@ -395,7 +395,6 @@ function openModule(key) {
   if (!m) return;
 
   currentModuleKey = key;
-
   const proj = projects.find(p => p.id === currentProject);
 
   $('moduleTitle').textContent = m[0];
@@ -409,10 +408,10 @@ function openModule(key) {
 
   $('moduleDescription').textContent = m[1];
 
-  // Hide all special module areas first.
+  // Hide all special module areas.
   $('planningStudio').style.display = 'none';
   $('creationStudio').style.display = 'none';
-  $('circutDesigner').style.display = 'none'; 
+  $('componentLibrary').style.display = 'none';
   $('circuitDesigner').style.display = 'none';
   $('simLab').style.display = 'none';
   $('modulePlaceholder').style.display = 'block';
@@ -422,22 +421,25 @@ function openModule(key) {
     $('modulePlaceholder').style.display = 'none';
     renderPlanning();
   }
+
   if (key === 'creation') {
     $('creationStudio').style.display = 'block';
     $('modulePlaceholder').style.display = 'none';
     renderCreation();
   }
+
   if (key === 'components') {
-  $('componentLibrary').style.display = 'block';
-  $('modulePlaceholder').style.display = 'none';
-  renderComponentLibrary();
+    $('componentLibrary').style.display = 'block';
+    $('modulePlaceholder').style.display = 'none';
+    renderComponentLibrary();
   }
+
   if (key === 'designer') {
     $('circuitDesigner').style.display = 'block';
     $('modulePlaceholder').style.display = 'none';
     renderDesigner();
   }
-  
+
   if (key === 'simulation' && window.NovaSim) {
     window.NovaSim.mount(true);
   }
