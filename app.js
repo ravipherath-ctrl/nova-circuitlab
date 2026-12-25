@@ -1784,9 +1784,13 @@ part.value = $('designerPartValue').value.trim();
 part.electricalPrimary = primary;
 part.electricalSecondary = electrical.secondaryLabel ? secondary : 0;
 
-  drawDesigner(project);
-  $('designerStatus').textContent = 'Unsaved property changes.';
-  toast('Component properties updated.');
+drawDesigner(project);
+
+project.updated = 'Component properties saved';
+save();
+
+$('designerStatus').textContent = 'Properties saved successfully.';
+toast('Component properties saved.');
 });
 
 $('designerDeleteBtn').addEventListener('click', () => {
