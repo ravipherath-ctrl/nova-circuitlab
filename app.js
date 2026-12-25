@@ -412,6 +412,7 @@ function openModule(key) {
   // Hide all special module areas first.
   $('planningStudio').style.display = 'none';
   $('creationStudio').style.display = 'none';
+  $('circutDesigner').style.display = 'none'; 
   $('circuitDesigner').style.display = 'none';
   $('simLab').style.display = 'none';
   $('modulePlaceholder').style.display = 'block';
@@ -426,7 +427,11 @@ function openModule(key) {
     $('modulePlaceholder').style.display = 'none';
     renderCreation();
   }
-  
+  if (key === 'components') {
+  $('componentLibrary').style.display = 'block';
+  $('modulePlaceholder').style.display = 'none';
+  renderComponentLibrary();
+  }
   if (key === 'designer') {
     $('circuitDesigner').style.display = 'block';
     $('modulePlaceholder').style.display = 'none';
@@ -439,6 +444,128 @@ function openModule(key) {
 
   showView('module');
 }
+
+const NOVA_COMPONENTS = [
+  {
+    id: 'resistor',
+    name: 'Resistor',
+    type: 'resistor',
+    category: 'passive',
+    description: 'Limits current and divides voltage.',
+    rating: 'Resistance: Ω | Tolerance: %'
+  },
+  {
+    id: 'capacitor',
+    name: 'Capacitor',
+    type: 'capacitor',
+    category: 'passive',
+    description: 'Stores electrical energy in an electric field.',
+    rating: 'Capacitance: F | Voltage: V'
+  },
+  {
+    id: 'led',
+    name: 'LED',
+    type: 'led',
+    category: 'semiconductor',
+    description: 'Emits light when forward biased.',
+    rating: 'Forward voltage: V | Current: A'
+  },
+  {
+    id: 'battery',
+    name: 'DC Battery',
+    type: 'battery',
+    category: 'power',
+    description: 'Provides DC electrical energy.',
+    rating: 'Output voltage: V'
+  },
+  {
+    id: 'ground',
+    name: 'Ground',
+    type: 'ground',
+    category: 'power',
+    description: 'Provides the circuit reference node.',
+    rating: 'Reference voltage: V'
+  }
+];
+
+let selectedLibraryComponent = null;
+
+function renderComponentLibrary() {
+  const search = $('librarySearch').value.toLowerCase().trim();
+  const category = $('libraryCategory').value;
+
+  const filtered = NOVA_COMPONENTS.filter(component => {
+    const matchesSearch =
+      (component.name + ' ' + component.description)
+      .toLowerCase().includes(search);
+
+    const matchesCategory =
+      category === 'all' || component.category === category;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  $('libraryCount').textContent =
+    `${filtered.length} Components`;
+
+  $('libraryGrid').innerHTML = filtered.length
+    ? filtered.map(component => `
+      <div class="creation-component">
+        <div>
+          <b>${esc(component.name)}</b>
+          <small>${esc(component.description)}</small>
+          <small>${esc(component.rating)}</small>
+        </div>
+        <button class="btn sm"
+          type="button"
+          data-library-select="${component.id}">
+          View Details
+        </button>
+      </div>
+    `).join('')
+    : '<div class="empty">No matching components found.</div>';
+
+  document.querySelectorAll('[data-library-select]').forEach(button => {
+    button.onclick = () => {
+      selectLibraryComponent(button.dataset.librarySelect);
+    };
+  });
+}
+
+function selectLibraryComponent(id) {
+  const component = NOVA_COMPONENTS.find(item => item.id === id);
+  if (!component) return;
+
+  selectedLibraryComponent = component;
+
+  $('libraryDetails').innerHTML = `
+    <h3>${esc(component.name)}</h3>
+    <p>${esc(component.description)}</p>
+    <p><b>Category:</b> ${esc(component.category)}</p>
+    <p><b>Specifications:</b> ${esc(component.rating)}</p>
+  `;
+
+  $('libraryAddBtn').disabled = false;
+  $('libraryStatus').textContent =
+    `${component.name} selected.`;
+}
+
+$('librarySearch').addEventListener('input', renderComponentLibrary);
+$('libraryCategory').addEventListener('change', renderComponentLibrary);
+
+$('libraryAddBtn').addEventListener('click', () => {
+  if (!selectedLibraryComponent) return;
+
+  const component = selectedLibraryComponent;
+
+  openModule('designer');
+  designerTool = component.type;
+
+  $('designerStatus').textContent =
+    `${component.name} selected from Component Library. Tap the canvas to place it.`;
+
+  toast(`${component.name} ready to add to circuit.`);
+});
 
 function renderPlanning() {
   const select = $('planningProjectSelect');
