@@ -1559,6 +1559,77 @@ function renderDesigner() {
     `${project.designer.components.length} components · ${project.designer.wires.length} wires`;
 }
 
+function renderTestingCenter() {
+  const select = $('testingProjectSelect');
+
+  if (!select) return;
+
+  if (!projects.some(p => p.id === currentProject)) {
+    currentProject = projects.length ? projects[0].id : null;
+  }
+
+  select.innerHTML = projects.map(project =>
+    `<option value="${esc(project.id)}">${esc(project.name)} · ${esc(project.id)}</option>`
+  ).join('');
+
+  select.value = currentProject || '';
+
+  $('testingSummary').innerHTML =
+    '<div class="empty">Select a project and run design tests.</div>';
+
+  $('testingResults').innerHTML =
+    '<div class="empty">Test results will appear here.</div>';
+}
+
+$('testingProjectSelect').addEventListener('change', function() {
+  currentProject = this.value;
+});
+
+$('runTestsBtn').addEventListener('click', function() {
+  const project = projects.find(p =>
+    p.id === $('testingProjectSelect').value
+  );
+
+  if (!project) {
+    $('testingSummary').innerHTML =
+      '<div class="empty">Please select a project first.</div>';
+    return;
+  }
+
+  ensureDesignerData(project);
+
+  renderDesignerNodeInspector(project);
+  renderDesignerValidation(project);
+
+  const validation = $('designerValidation');
+
+  if (!validation) return;
+
+  const countText =
+    validation.children[1]?.textContent || 'Test completed';
+
+  $('testingSummary').innerHTML = `
+    <div class="stat">
+      <div class="label">Test Status</div>
+      <div class="value">Completed</div>
+      <div class="hint">${esc(project.name)}</div>
+    </div>
+    <p>${esc(countText)}</p>
+  `;
+
+  $('testingResults').innerHTML =
+    Array.from(validation.children)
+      .slice(2)
+      .map(element => element.outerHTML)
+      .join('') ||
+    '<p style="color:#8fd6a9">No validation issues detected.</p>';
+
+  project.updated = 'Testing completed';
+  save();
+
+  toast('Design tests completed.');
+});
+
 function drawDesigner(project) {
   const parts = project.designer.components;
   const wires = project.designer.wires;
