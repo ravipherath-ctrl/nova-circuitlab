@@ -415,7 +415,8 @@ function openModule(key) {
   $('circuitDesigner').style.display = 'none';
   $('simLab').style.display = 'none';
   $('modulePlaceholder').style.display = 'block';
-
+  $('testingStudio').style.display = 'none';
+  
   if (key === 'planning') {
     $('planningStudio').style.display = 'block';
     $('modulePlaceholder').style.display = 'none';
@@ -439,7 +440,11 @@ function openModule(key) {
     $('modulePlaceholder').style.display = 'none';
     renderDesigner();
   }
-
+  if (key === 'testing') {
+  $('testingStudio').style.display = 'block';
+  $('modulePlaceholder').style.display = 'none';
+  renderTestingCenter();
+}
   if (key === 'simulation' && window.NovaSim) {
     window.NovaSim.mount(true);
   }
