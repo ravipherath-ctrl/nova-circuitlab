@@ -242,6 +242,63 @@
 
 </div>
 
+<div id="componentLibrary" style="display:none;margin-top:18px">
+
+  <div class="planning-toolbar">
+    <div>
+      <b>Electronic Component Library</b>
+      <small>Browse and manage electronic components.</small>
+    </div>
+    <span id="libraryCount">0 Components</span>
+  </div>
+
+  <div class="creation-section">
+    <h3>Find Components</h3>
+
+    <div class="creation-input-grid">
+      <div class="field">
+        <label for="librarySearch">Search</label>
+        <input id="librarySearch" type="search"
+          placeholder="Search component name...">
+      </div>
+
+      <div class="field">
+        <label for="libraryCategory">Category</label>
+        <select id="libraryCategory">
+          <option value="all">All Categories</option>
+          <option value="passive">Passive Components</option>
+          <option value="semiconductor">Semiconductors</option>
+          <option value="power">Power Components</option>
+          <option value="electromechanical">Electromechanical</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="creation-section">
+    <h3>Available Components</h3>
+    <div id="libraryGrid" class="creation-component-list">
+      <div class="empty">Component library is loading...</div>
+    </div>
+  </div>
+
+  <div class="creation-section" id="libraryDetails">
+    <h3>Component Details</h3>
+    <div class="empty">
+      Select a component to view its specifications.
+    </div>
+  </div>
+
+  <div class="planning-actions">
+    <span id="libraryStatus">Select a component to get started.</span>
+    <button type="button" class="btn primary"
+      id="libraryAddBtn" disabled>
+      Add to Circuit
+    </button>
+  </div>
+
+</div>
+
 <div id="circuitDesigner" style="display:none;margin-top:18px">
 
   <div class="planning-toolbar">
