@@ -1544,15 +1544,18 @@ function addDesignerPart(type, x, y) {
 
   const reference = nextDesignerReference(project, type);
 
-  const part = {
-    id: `design-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
-    type,
-    name: reference,
-    value: DESIGNER_TYPES[type].value,
-    x: Math.round(Math.max(55, Math.min(845, x))),
-    y: Math.round(Math.max(55, Math.min(465, y)))
-  };
+const electrical = getElectricalDefaults(type);
 
+const part = {
+  id: `design-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
+  type,
+  name: reference,
+  value: DESIGNER_TYPES[type].value,
+  electricalPrimary: electrical.primary,
+  electricalSecondary: electrical.secondary,
+  x: Math.round(Math.max(55, Math.min(845, x))),
+  y: Math.round(Math.max(55, Math.min(465, y)))
+};
   project.designer.components.push(part);
   designerSelected = part.id;
 
