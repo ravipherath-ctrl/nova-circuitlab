@@ -1763,9 +1763,26 @@ $('designerApplyBtn').addEventListener('click', () => {
     toast('Component reference cannot be empty.');
     return;
   }
+const primary = Number($('designerElectricalPrimary').value);
+const secondary = Number($('designerElectricalSecondary').value);
 
-  part.name = name;
-  part.value = $('designerPartValue').value.trim();
+if (!Number.isFinite(primary) || primary < 0) {
+  toast('Enter a valid electrical property.');
+  return;
+}
+
+const electrical = getElectricalDefaults(part.type);
+
+if (electrical.secondaryLabel &&
+    (!Number.isFinite(secondary) || secondary < 0)) {
+  toast('Enter a valid second electrical property.');
+  return;
+}
+
+part.name = name;
+part.value = $('designerPartValue').value.trim();
+part.electricalPrimary = primary;
+part.electricalSecondary = electrical.secondaryLabel ? secondary : 0;
 
   drawDesigner(project);
   $('designerStatus').textContent = 'Unsaved property changes.';
